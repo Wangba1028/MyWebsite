@@ -180,54 +180,28 @@
             display: block;
         }
 
-        /* ===== 聯絡表單 ===== */
-        .contact-form {
-            max-width: 520px;
-            margin: 30px auto 0;
-            text-align: left;
+        /* ===== Google 表單 ===== */
+        .form-embed {
+            max-width: 640px;
+            margin: 25px auto 0;
         }
 
-        .contact-form label {
-            display: block;
-            margin: 16px 0 6px;
-            font-weight: bold;
-        }
-
-        .contact-form input,
-        .contact-form textarea {
-            background: white;
+        .form-embed iframe {
             width: 100%;
-            box-sizing: border-box;
-            padding: 12px 14px;
-            border: 1px solid #c5cfda;
-            border-radius: 5px;
-            font-size: 16px;
-            font-family: inherit;
-            color: #263445;
-        }
-
-        .contact-form input:focus,
-        .contact-form textarea:focus {
-            outline: 2px solid #327ca2;
-            border-color: #327ca2;
+            height: 850px;
+            border: 0;
+            border-radius: 10px;
             background: white;
+            box-shadow: 0 3px 12px #00000020;
         }
 
-        .contact-form textarea {
-            min-height: 140px;
-            resize: vertical;
-        }
-
-        .contact-form .button {
-            width: 100%;
-            margin-top: 22px;
-        }
-
-        .form-note {
+        .form-link {
             font-size: 14px;
-            color: #6b7a8c;
-            text-align: center;
             margin-top: 12px;
+        }
+
+        .form-link a {
+            color: #327ca2;
         }
 
         footer {
@@ -371,50 +345,18 @@
         <p>歡迎與我們聯繫，了解更多課程資訊。</p>
         <p>Email：UWP.LVMH@gmail.com</p>
 
-        <form class="contact-form" id="contactForm">
-            <label for="name">姓名</label>
-            <input type="text" id="name" name="name" required autocomplete="name">
-
-            <label for="email">Email</label>
-            <input type="email" id="email" name="email" required autocomplete="email">
-
-            <label for="phone">電話（選填）</label>
-            <input type="tel" id="phone" name="phone" autocomplete="tel">
-
-            <label for="message">訊息內容</label>
-            <textarea id="message" name="message" required></textarea>
-
-            <button type="submit" class="button">送出訊息</button>
-            <p class="form-note">送出後會開啟您的電子郵件程式，請確認內容後寄出。</p>
-        </form>
+        <div class="form-embed">
+            <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSfXJlLe88HIfp93jOGqLQTx0l60oddNVEfnU10207JhqgHfTQ/viewform?embedded=true" title="聯絡英飛英語表單">載入中…</iframe>
+        </div>
+        <p class="form-link">
+            表單無法顯示？<a href="https://docs.google.com/forms/d/e/1FAIpQLSfXJlLe88HIfp93jOGqLQTx0l60oddNVEfnU10207JhqgHfTQ/viewform" target="_blank" rel="noopener">在新分頁開啟表單</a>
+        </p>
     </section>
 
     <footer>
         © 2026 英飛英語 All Rights Reserved.
     </footer>
 
-    <script>
-        document.getElementById("contactForm").addEventListener("submit", function (e) {
-            e.preventDefault();
-
-            var name = document.getElementById("name").value.trim();
-            var email = document.getElementById("email").value.trim();
-            var phone = document.getElementById("phone").value.trim();
-            var message = document.getElementById("message").value.trim();
-
-            var subject = "網站詢問：" + name;
-            var body =
-                "姓名：" + name + "\n" +
-                "Email：" + email + "\n" +
-                "電話：" + (phone || "未填寫") + "\n\n" +
-                "訊息內容：\n" + message;
-
-            window.location.href =
-                "mailto:UWP.LVMH@gmail.com" +
-                "?subject=" + encodeURIComponent(subject) +
-                "&body=" + encodeURIComponent(body);
-        });
-    </script>
 
 </body>
 </html>
