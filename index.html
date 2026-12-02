@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>測試測試工業 | 專業製造</title>
+    <title>英飛英語 | 專業英語學習</title>
 
     <style>
         body {
@@ -37,16 +36,18 @@
             background: linear-gradient(120deg, #153b5c, #327ca2);
             color: white;
             text-align: center;
-            padding: 100px 20px;
+            padding: 55px 20px;
         }
 
         .hero h1 {
-            font-size: 42px;
+            font-size: 32px;
+            margin: 0 0 12px;
             color: red;
         }
 
         .hero p {
-            font-size: 19px;
+            font-size: 16px;
+            margin: 0 0 8px;
         }
 
         .button {
@@ -58,6 +59,10 @@
             text-decoration: none;
             font-weight: bold;
             margin-top: 15px;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-family: inherit;
         }
 
         section {
@@ -68,24 +73,85 @@
         .products {
             display: flex;
             justify-content: center;
-            gap: 25px;
-            flex-wrap: wrap;
+            gap: 15px;
+            flex-wrap: nowrap;
         }
 
         .product {
             background: white;
-            padding: 30px;
+            padding: 18px 12px;
             border-radius: 10px;
-            width: 220px;
+            flex: 1;
+            max-width: 170px;
             box-shadow: 0 3px 12px #00000010;
         }
 
         .product .emoji {
-            font-size: 55px;
+            font-size: 36px;
+        }
+
+        .product h3 {
+            font-size: 17px;
+            margin: 8px 0 6px;
+        }
+
+        .product p {
+            font-size: 14px;
+            margin: 0;
         }
 
         .about {
             background: white;
+        }
+
+        /* ===== 聯絡表單 ===== */
+        .contact-form {
+            max-width: 520px;
+            margin: 30px auto 0;
+            text-align: left;
+        }
+
+        .contact-form label {
+            display: block;
+            margin: 16px 0 6px;
+            font-weight: bold;
+        }
+
+        .contact-form input,
+        .contact-form textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px 14px;
+            border: 1px solid #c5cfda;
+            border-radius: 5px;
+            font-size: 16px;
+            font-family: inherit;
+            color: #263445;
+            background: #f5f7fa;
+        }
+
+        .contact-form input:focus,
+        .contact-form textarea:focus {
+            outline: 2px solid #327ca2;
+            border-color: #327ca2;
+            background: white;
+        }
+
+        .contact-form textarea {
+            min-height: 140px;
+            resize: vertical;
+        }
+
+        .contact-form .button {
+            width: 100%;
+            margin-top: 22px;
+        }
+
+        .form-note {
+            font-size: 14px;
+            color: #6b7a8c;
+            text-align: center;
+            margin-top: 12px;
         }
 
         footer {
@@ -106,7 +172,27 @@
             }
 
             .hero h1 {
-                font-size: 30px;
+                font-size: 26px;
+            }
+
+            .products {
+                gap: 8px;
+            }
+
+            .product {
+                padding: 14px 6px;
+            }
+
+            .product .emoji {
+                font-size: 28px;
+            }
+
+            .product h3 {
+                font-size: 14px;
+            }
+
+            .product p {
+                font-size: 12px;
             }
         }
     </style>
@@ -115,55 +201,55 @@
 <body>
 
     <header>
-        <h2>我的第一個企業網站</h2>
+        <h2>英飛英語</h2>
 
         <nav>
-            <a href="#about">公司介紹</a>
-            <a href="#products">產品服務</a>
+            <a href="#about">關於我們</a>
+            <a href="#products">課程介紹</a>
             <a href="#contact">聯絡我們</a>
         </nav>
     </header>
 
     <div class="hero">
-        <h1>專業製造・品質領先</h1>
-        <p>提供高品質精密加工與工業設備解決方案</p>
+        <h1>專業教學・成效領先</h1>
+        <p>從兒童美語到多益、雅思，陪你自信開口說英語</p>
         <a href="#contact" class="button">聯絡我們</a>
     </div>
 
     <section id="about" class="about">
         <h2>關於我們</h2>
-         <img src="images/factory.jpg" alt="工廠照片">
+         <img src="images/factory.jpg" alt="教室照片">
         <p>
-            測試工業成立多年，專注於精密加工、
-            測試工業
-            工業設備及客製化製造服務。
+            英飛英語成立多年，專注於兒童美語、
+            升學與證照考試、
+            商務英語及客製化學習規劃。
         </p>
         <p>
-            我們以專業技術、穩定品質及客戶滿意為核心價值。
+            我們以專業師資、扎實教學及學員成長為核心價值。
         </p>
     </section>
 
     <section id="products">
-        <h2>我們的產品</h2>
+        <h2>我們的課程</h2>
 
         <div class="products">
 
             <div class="product">
-                <div class="emoji">⚙️</div>
-                <h3>精密零件</h3>
-                <p>高精度金屬加工零件</p>
+                <div class="emoji">🧒</div>
+                <h3>兒童美語</h3>
+                <p>從小打好聽說基礎</p>
             </div>
 
             <div class="product">
-                <div class="emoji">🏭</div>
-                <h3>工業設備</h3>
-                <p>專業工業設備製造</p>
+                <div class="emoji">📝</div>
+                <h3>多益・雅思</h3>
+                <p>針對考試的衝刺課程</p>
             </div>
 
             <div class="product">
-                <div class="emoji">🔧</div>
-                <h3>客製化加工</h3>
-                <p>依客戶需求提供解決方案</p>
+                <div class="emoji">💼</div>
+                <h3>商務英語</h3>
+                <p>職場會議與溝通技巧</p>
             </div>
 
         </div>
@@ -171,21 +257,52 @@
 
     <section id="contact" class="about">
         <h2>聯絡我們</h2>
-        <p>歡迎與我們聯繫，了解更多產品資訊。</p>
-        <p>Email：service@example.com</p>
-        <button class="button" onclick="showMessage()">
-            點擊聯絡
-        </button>
+        <p>歡迎與我們聯繫，了解更多課程資訊。</p>
+        <p>Email：UWP.LVMH@gmail.com</p>
+
+        <form class="contact-form" id="contactForm">
+            <label for="name">姓名</label>
+            <input type="text" id="name" name="name" required autocomplete="name">
+
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" required autocomplete="email">
+
+            <label for="phone">電話（選填）</label>
+            <input type="tel" id="phone" name="phone" autocomplete="tel">
+
+            <label for="message">訊息內容</label>
+            <textarea id="message" name="message" required></textarea>
+
+            <button type="submit" class="button">送出訊息</button>
+            <p class="form-note">送出後會開啟您的電子郵件程式，請確認內容後寄出。</p>
+        </form>
     </section>
 
     <footer>
-        © 2026 測試工業 All Rights Reserved.
+        © 2026 英飛英語 All Rights Reserved.
     </footer>
 
     <script>
-        function showMessage() {
-            alert("感謝您的聯絡！我們將盡快與您聯繫。");
-        }
+        document.getElementById("contactForm").addEventListener("submit", function (e) {
+            e.preventDefault();
+
+            var name = document.getElementById("name").value.trim();
+            var email = document.getElementById("email").value.trim();
+            var phone = document.getElementById("phone").value.trim();
+            var message = document.getElementById("message").value.trim();
+
+            var subject = "網站詢問：" + name;
+            var body =
+                "姓名：" + name + "\n" +
+                "Email：" + email + "\n" +
+                "電話：" + (phone || "未填寫") + "\n\n" +
+                "訊息內容：\n" + message;
+
+            window.location.href =
+                "mailto:UWP.LVMH@gmail.com" +
+                "?subject=" + encodeURIComponent(subject) +
+                "&body=" + encodeURIComponent(body);
+        });
     </script>
 
 </body>
