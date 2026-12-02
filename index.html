@@ -104,6 +104,25 @@
             background: white;
         }
 
+        /* ===== 介紹影片 ===== */
+        #video {
+            padding-bottom: 10px;
+        }
+
+        .video {
+            max-width: 700px;
+            margin: 20px auto 0;
+            aspect-ratio: 16 / 9;
+        }
+
+        .video iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px #00000020;
+        }
+
         /* ===== 聯絡表單 ===== */
         .contact-form {
             max-width: 520px;
@@ -227,6 +246,16 @@
         <p>
             我們以專業師資、扎實教學及學員成長為核心價值。
         </p>
+    </section>
+
+    <section id="video">
+        <h2>介紹影片</h2>
+        <div class="video">
+            <iframe src="https://www.youtube.com/embed/YvJ6NoUy6RQ"
+                    title="英飛英語介紹影片"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen></iframe>
+        </div>
     </section>
 
     <section id="products">
