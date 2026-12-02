@@ -104,23 +104,80 @@
             background: white;
         }
 
-        /* ===== 介紹影片 ===== */
-        #video {
-            padding-bottom: 10px;
+        /* ===== 師資介紹 ===== */
+        .teachers {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            flex-wrap: wrap;
+            margin-top: 25px;
         }
 
-        .video {
-            max-width: 700px;
-            margin: 20px auto 0;
+        .teacher {
+            background: white;
+            padding: 25px 20px;
+            border-radius: 10px;
+            width: 220px;
+            box-shadow: 0 3px 12px #00000010;
+        }
+
+        .teacher img {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #dfe6ee;
+            display: block;
+            margin: 0 auto 12px;
+        }
+
+        .teacher h3 {
+            margin: 0 0 4px;
+        }
+
+        .teacher .title {
+            color: #327ca2;
+            font-weight: bold;
+            font-size: 14px;
+            margin: 0 0 10px;
+        }
+
+        .teacher p {
+            font-size: 14px;
+            margin: 0;
+        }
+
+        /* ===== 圖片與影片並排 ===== */
+        .about-media {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            max-width: 800px;
+            margin: 20px auto 25px;
+        }
+
+        .about-media img,
+        .about-media .video {
+            flex: 1;
+            min-width: 0;
+            width: 100%;
             aspect-ratio: 16 / 9;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px #00000020;
         }
 
-        .video iframe {
+        .about-media img {
+            object-fit: cover;
+            display: block;
+        }
+
+        .about-media iframe {
             width: 100%;
             height: 100%;
             border: 0;
             border-radius: 10px;
-            box-shadow: 0 3px 12px #00000020;
+            display: block;
         }
 
         /* ===== 聯絡表單 ===== */
@@ -138,6 +195,7 @@
 
         .contact-form input,
         .contact-form textarea {
+            background: white;
             width: 100%;
             box-sizing: border-box;
             padding: 12px 14px;
@@ -146,7 +204,6 @@
             font-size: 16px;
             font-family: inherit;
             color: #263445;
-            background: #f5f7fa;
         }
 
         .contact-form input:focus,
@@ -194,6 +251,10 @@
                 font-size: 26px;
             }
 
+            .about-media {
+                flex-direction: column;
+            }
+
             .products {
                 gap: 8px;
             }
@@ -225,6 +286,7 @@
         <nav>
             <a href="#about">關於我們</a>
             <a href="#products">課程介紹</a>
+            <a href="#teachers">師資介紹</a>
             <a href="#contact">聯絡我們</a>
         </nav>
     </header>
@@ -237,7 +299,15 @@
 
     <section id="about" class="about">
         <h2>關於我們</h2>
-         <img src="images/factory.jpg" alt="教室照片">
+        <div class="about-media">
+            <img src="images/factory.jpg" alt="教室照片">
+            <div class="video">
+                <iframe src="https://www.youtube.com/embed/YvJ6NoUy6RQ"
+                        title="英飛英語介紹影片"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowfullscreen></iframe>
+            </div>
+        </div>
         <p>
             英飛英語成立多年，專注於兒童美語、
             升學與證照考試、
@@ -246,16 +316,6 @@
         <p>
             我們以專業師資、扎實教學及學員成長為核心價值。
         </p>
-    </section>
-
-    <section id="video">
-        <h2>介紹影片</h2>
-        <div class="video">
-            <iframe src="https://www.youtube.com/embed/YvJ6NoUy6RQ"
-                    title="英飛英語介紹影片"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowfullscreen></iframe>
-        </div>
     </section>
 
     <section id="products">
@@ -284,7 +344,29 @@
         </div>
     </section>
 
-    <section id="contact" class="about">
+    <section id="teachers" class="about">
+        <h2>師資介紹</h2>
+
+        <div class="teachers">
+
+            <div class="teacher">
+                <img src="images/teacher1.jpg" alt="王老師">
+                <h3>王老師</h3>
+                <p class="title">資深英語講師</p>
+                <p>10 年教學經驗，擅長多益與升學考試課程。</p>
+            </div>
+
+            <div class="teacher">
+                <img src="images/teacher2.jpg" alt="李老師">
+                <h3>李老師</h3>
+                <p class="title">兒童美語講師</p>
+                <p>活潑生動的教學方式，帶孩子愛上說英語。</p>
+            </div>
+
+        </div>
+    </section>
+
+    <section id="contact">
         <h2>聯絡我們</h2>
         <p>歡迎與我們聯繫，了解更多課程資訊。</p>
         <p>Email：UWP.LVMH@gmail.com</p>
