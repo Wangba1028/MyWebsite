@@ -4,170 +4,300 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>英飛英語 | 專業英語學習</title>
+    <meta name="description" content="英飛英語提供兒童美語、多益、雅思與商務英語課程，專業師資、扎實教學，陪你自信開口說英語。">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 
     <style>
+        :root {
+            --navy: #0f2a47;
+            --navy-2: #173f66;
+            --blue: #1f6fa5;
+            --sky: #eaf3fa;
+            --amber: #f5a524;
+            --amber-2: #ffb93f;
+            --text: #243447;
+            --muted: #6b7a8c;
+            --line: #e3eaf1;
+            --radius: 16px;
+            --shadow: 0 8px 28px rgba(15, 42, 71, 0.10);
+        }
+
+        * { box-sizing: border-box; }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
         body {
             margin: 0;
-            font-family: "Microsoft JhengHei", Arial, sans-serif;
-            color: #263445;
-            background: #f5f7fa;
+            font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", Arial, sans-serif;
+            color: var(--text);
+            background: #ffffff;
+            line-height: 1.7;
         }
 
+        img { max-width: 100%; }
+
+        section[id] { scroll-margin-top: 80px; }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* ===== 按鈕 ===== */
+        .btn {
+            display: inline-block;
+            padding: 14px 30px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 16px;
+            font-family: inherit;
+            text-decoration: none;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: transform .15s, box-shadow .2s, background .2s, color .2s;
+        }
+
+        .btn:hover { transform: translateY(-2px); }
+
+        .btn-primary {
+            background: var(--amber);
+            color: var(--navy);
+            box-shadow: 0 6px 18px rgba(245, 165, 36, .35);
+        }
+
+        .btn-primary:hover { background: var(--amber-2); }
+
+        .btn-ghost {
+            border-color: rgba(255, 255, 255, .45);
+            color: #fff;
+        }
+
+        .btn-ghost:hover { background: rgba(255, 255, 255, .12); }
+
+        /* ===== 頁首 ===== */
         header {
-            background: #102b46;
-            color: white;
-            padding: 25px 8%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(255, 255, 255, .92);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--line);
         }
 
-        header h2 {
-            margin: 0;
+        .header-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            height: 70px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 22px;
+            font-weight: 900;
+            color: var(--navy);
+            text-decoration: none;
+        }
+
+        .logo-mark {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, var(--navy), var(--blue));
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-size: 20px;
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
 
         nav a {
-            color: white;
+            color: var(--text);
             text-decoration: none;
-            margin-left: 25px;
+            font-weight: 500;
+            padding: 8px 14px;
+            border-radius: 999px;
+            transition: background .2s, color .2s;
         }
 
+        nav a:hover {
+            background: var(--sky);
+            color: var(--blue);
+        }
+
+        nav a.nav-cta {
+            background: var(--navy);
+            color: #fff;
+            margin-left: 8px;
+        }
+
+        nav a.nav-cta:hover { background: var(--blue); }
+
+        /* ===== 主視覺 ===== */
         .hero {
-            background: linear-gradient(120deg, #153b5c, #327ca2);
-            color: white;
-            text-align: center;
-            padding: 55px 20px;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 55%, var(--blue) 100%);
+            color: #fff;
+            padding: 90px 0 100px;
+        }
+
+        .hero::before,
+        .hero::after {
+            content: "";
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .06);
+        }
+
+        .hero::before { width: 420px; height: 420px; right: -120px; top: -140px; }
+        .hero::after  { width: 260px; height: 260px; left: -90px; bottom: -120px; }
+
+        .hero-inner {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            gap: 50px;
+            align-items: center;
+        }
+
+        .hero-tag {
+            display: inline-block;
+            background: rgba(255, 255, 255, .14);
+            border: 1px solid rgba(255, 255, 255, .25);
+            padding: 5px 16px;
+            border-radius: 999px;
+            font-size: 14px;
+            margin-bottom: 20px;
         }
 
         .hero h1 {
-            font-size: 32px;
-            margin: 0 0 12px;
-            color: red;
+            margin: 0 0 18px;
+            font-size: 52px;
+            line-height: 1.2;
+            font-weight: 900;
+            letter-spacing: 1px;
         }
+
+        .hero h1 span { color: var(--amber); }
 
         .hero p {
-            font-size: 16px;
-            margin: 0 0 8px;
+            margin: 0 0 32px;
+            font-size: 18px;
+            color: rgba(255, 255, 255, .85);
+            max-width: 480px;
         }
 
-        .button {
-            display: inline-block;
-            background: #f0a83c;
-            color: #102b46;
-            padding: 14px 28px;
-            border-radius: 5px;
-            text-decoration: none;
-            font-weight: bold;
-            margin-top: 15px;
-            border: none;
-            cursor: pointer;
-            font-size: 16px;
-            font-family: inherit;
-        }
-
-        section {
-            padding: 55px 8%;
-            text-align: center;
-        }
-
-        .products {
+        .hero-actions {
             display: flex;
-            justify-content: center;
-            gap: 15px;
-            flex-wrap: nowrap;
-        }
-
-        .product {
-            background: white;
-            padding: 18px 12px;
-            border-radius: 10px;
-            flex: 1;
-            max-width: 170px;
-            box-shadow: 0 3px 12px #00000010;
-        }
-
-        .product .emoji {
-            font-size: 36px;
-        }
-
-        .product h3 {
-            font-size: 17px;
-            margin: 8px 0 6px;
-        }
-
-        .product p {
-            font-size: 14px;
-            margin: 0;
-        }
-
-        .about {
-            background: white;
-        }
-
-        /* ===== 師資介紹 ===== */
-        .teachers {
-            display: flex;
-            justify-content: center;
-            gap: 25px;
+            gap: 14px;
             flex-wrap: wrap;
-            margin-top: 25px;
         }
 
-        .teacher {
-            background: white;
-            padding: 25px 20px;
-            border-radius: 10px;
-            width: 220px;
-            box-shadow: 0 3px 12px #00000010;
+        /* 對話泡泡裝飾 */
+        .bubbles {
+            position: relative;
+            height: 320px;
         }
 
-        .teacher img {
-            width: 110px;
-            height: 110px;
-            border-radius: 50%;
-            object-fit: cover;
-            background: #dfe6ee;
+        .bubble {
+            position: absolute;
+            padding: 16px 24px;
+            border-radius: 22px;
+            font-size: 22px;
+            font-weight: 700;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, .22);
+        }
+
+        .bubble.b1 { background: #fff; color: var(--navy); top: 10px; left: 10px; border-bottom-left-radius: 6px; }
+        .bubble.b2 { background: var(--amber); color: var(--navy); top: 105px; right: 0; border-bottom-right-radius: 6px; }
+        .bubble.b3 { background: #fff; color: var(--navy); top: 205px; left: 50px; border-bottom-left-radius: 6px; }
+        .bubble small { display: block; font-size: 13px; font-weight: 500; opacity: .65; }
+
+        /* ===== 共用區塊 ===== */
+        section { padding: 80px 0; }
+
+        .section-head {
+            text-align: center;
+            margin-bottom: 46px;
+        }
+
+        .section-head .eyebrow {
+            color: var(--blue);
+            font-weight: 700;
+            font-size: 14px;
+            letter-spacing: 2px;
+        }
+
+        .section-head h2 {
+            margin: 6px 0 12px;
+            font-size: 34px;
+            color: var(--navy);
+        }
+
+        .section-head h2::after {
+            content: "";
             display: block;
-            margin: 0 auto 12px;
+            width: 50px;
+            height: 4px;
+            background: var(--amber);
+            border-radius: 4px;
+            margin: 14px auto 0;
         }
 
-        .teacher h3 {
-            margin: 0 0 4px;
+        .section-head p {
+            margin: 0 auto;
+            max-width: 560px;
+            color: var(--muted);
         }
 
-        .teacher .title {
-            color: #327ca2;
-            font-weight: bold;
-            font-size: 14px;
-            margin: 0 0 10px;
+        .bg-soft { background: var(--sky); }
+
+        /* ===== 關於我們 ===== */
+        .about-text {
+            max-width: 700px;
+            margin: 0 auto 40px;
+            text-align: center;
+            font-size: 17px;
         }
 
-        .teacher p {
-            font-size: 14px;
-            margin: 0;
-        }
+        .about-text p { margin: 0 0 12px; }
 
-        /* ===== 圖片與影片並排 ===== */
         .about-media {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 20px;
-            max-width: 800px;
-            margin: 20px auto 25px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            max-width: 900px;
+            margin: 0 auto;
         }
 
-        .about-media img,
-        .about-media .video {
-            flex: 1;
-            min-width: 0;
-            width: 100%;
+        .about-media .media {
             aspect-ratio: 16 / 9;
-            border-radius: 10px;
-            box-shadow: 0 3px 12px #00000020;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            background: var(--sky);
         }
 
         .about-media img {
+            width: 100%;
+            height: 100%;
             object-fit: cover;
             display: block;
         }
@@ -176,78 +306,276 @@
             width: 100%;
             height: 100%;
             border: 0;
-            border-radius: 10px;
             display: block;
         }
 
-        /* ===== Google 表單 ===== */
-        .form-embed {
-            max-width: 640px;
-            margin: 25px auto 0;
+        /* ===== 課程 ===== */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 26px;
         }
 
-        .form-embed iframe {
-            width: 100%;
-            height: 850px;
-            border: 0;
-            border-radius: 10px;
-            background: white;
-            box-shadow: 0 3px 12px #00000020;
-        }
-
-        .form-link {
-            font-size: 14px;
-            margin-top: 12px;
-        }
-
-        .form-link a {
-            color: #327ca2;
-        }
-
-        footer {
-            background: #102b46;
-            color: white;
+        .card {
+            background: #fff;
+            border-radius: var(--radius);
+            padding: 34px 28px;
             text-align: center;
-            padding: 25px;
+            box-shadow: var(--shadow);
+            border-bottom: 4px solid transparent;
+            transition: transform .25s, border-color .25s;
         }
 
-        @media (max-width: 600px) {
-            header {
-                flex-direction: column;
-                gap: 15px;
-            }
+        .card:hover {
+            transform: translateY(-6px);
+            border-bottom-color: var(--amber);
+        }
 
-            nav a {
-                margin: 0 7px;
-            }
+        .card .icon {
+            width: 76px;
+            height: 76px;
+            margin: 0 auto 18px;
+            border-radius: 22px;
+            background: var(--sky);
+            display: grid;
+            place-items: center;
+            font-size: 38px;
+        }
 
-            .hero h1 {
-                font-size: 26px;
-            }
+        .card h3 {
+            margin: 0 0 8px;
+            font-size: 21px;
+            color: var(--navy);
+        }
 
-            .about-media {
-                flex-direction: column;
-            }
+        .card p {
+            margin: 0;
+            color: var(--muted);
+        }
 
-            .products {
-                gap: 8px;
-            }
+        /* ===== 師資 ===== */
+        .teachers {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 26px;
+            max-width: 820px;
+            margin: 0 auto;
+        }
 
-            .product {
-                padding: 14px 6px;
-            }
+        .teacher {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+            background: #fff;
+            border-radius: var(--radius);
+            padding: 26px;
+            box-shadow: var(--shadow);
+        }
 
-            .product .emoji {
-                font-size: 28px;
-            }
+        .teacher img {
+            flex: none;
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #dfe6ee;
+            border: 4px solid var(--sky);
+        }
 
-            .product h3 {
-                font-size: 14px;
-            }
+        .teacher h3 {
+            margin: 0;
+            font-size: 20px;
+            color: var(--navy);
+        }
 
-            .product p {
-                font-size: 12px;
-            }
+        .teacher .role {
+            margin: 2px 0 8px;
+            color: var(--blue);
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .teacher p {
+            margin: 0;
+            font-size: 14.5px;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        /* ===== 聯絡 ===== */
+        .contact-wrap {
+            display: grid;
+            grid-template-columns: 1fr 1.25fr;
+            max-width: 960px;
+            margin: 0 auto;
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            background: #fff;
+        }
+
+        .contact-info {
+            background: linear-gradient(160deg, var(--navy), var(--navy-2));
+            color: #fff;
+            padding: 44px 36px;
+        }
+
+        .contact-info h3 { margin: 0 0 10px; font-size: 26px; }
+
+        .contact-info p {
+            margin: 0 0 28px;
+            color: rgba(255, 255, 255, .8);
+        }
+
+        .info-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 16px;
+            word-break: break-all;
+        }
+
+        .info-row .dot {
+            flex: none;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .14);
+            display: grid;
+            place-items: center;
+            font-size: 19px;
+        }
+
+        .info-row a { color: #fff; text-decoration: none; }
+        .info-row a:hover { text-decoration: underline; }
+
+        .contact-form { padding: 40px 38px; }
+
+        .field { margin-bottom: 18px; }
+
+        .field label {
+            display: block;
+            font-weight: 700;
+            font-size: 15px;
+            margin-bottom: 6px;
+        }
+
+        .field .req { color: #d64545; }
+
+        .field input,
+        .field textarea {
+            width: 100%;
+            padding: 13px 15px;
+            border: 1.5px solid #d5dde6;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            color: var(--text);
+            background: #f9fafc;
+            transition: border-color .2s, box-shadow .2s, background .2s;
+        }
+
+        .field input:focus,
+        .field textarea:focus {
+            outline: none;
+            border-color: var(--blue);
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(31, 111, 165, .18);
+        }
+
+        .field textarea { min-height: 120px; resize: vertical; }
+
+        .contact-form .btn { width: 100%; }
+        .contact-form .btn:disabled { opacity: .6; cursor: wait; transform: none; }
+
+        .form-error {
+            color: #d64545;
+            font-size: 14px;
+            text-align: center;
+            margin: 12px 0 0;
+            min-height: 1em;
+        }
+
+        .form-success {
+            text-align: center;
+            padding: 50px 10px;
+        }
+
+        .form-success .check {
+            width: 68px;
+            height: 68px;
+            line-height: 68px;
+            margin: 0 auto 16px;
+            border-radius: 50%;
+            background: #e4f4ea;
+            color: #2e9e5b;
+            font-size: 36px;
+        }
+
+        .form-success h3 { margin: 0 0 8px; color: var(--navy); font-size: 24px; }
+        .form-success p { margin: 0; color: var(--muted); }
+
+        /* ===== 頁尾 ===== */
+        footer {
+            background: var(--navy);
+            color: rgba(255, 255, 255, .75);
+            padding: 40px 0 28px;
+            text-align: center;
+        }
+
+        footer .logo { color: #fff; justify-content: center; margin-bottom: 14px; }
+
+        .footer-nav {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px 24px;
+            margin-bottom: 20px;
+        }
+
+        .footer-nav a { color: rgba(255, 255, 255, .75); text-decoration: none; }
+        .footer-nav a:hover { color: var(--amber); }
+
+        .copyright {
+            border-top: 1px solid rgba(255, 255, 255, .12);
+            padding-top: 20px;
+            font-size: 14px;
+        }
+
+        /* ===== 平板 ===== */
+        @media (max-width: 900px) {
+            .hero-inner { grid-template-columns: 1fr; gap: 30px; }
+            .bubbles { height: 260px; max-width: 360px; margin: 0 auto; width: 100%; }
+            .hero h1 { font-size: 42px; }
+            .contact-wrap { grid-template-columns: 1fr; }
+        }
+
+        /* ===== 手機 ===== */
+        @media (max-width: 680px) {
+            .header-inner { height: auto; flex-wrap: wrap; padding: 12px 24px 8px; gap: 6px; }
+            nav { width: 100%; overflow-x: auto; justify-content: flex-start; padding-bottom: 6px; }
+            nav a { white-space: nowrap; padding: 6px 12px; font-size: 15px; }
+            nav a.nav-cta { margin-left: 0; }
+            section[id] { scroll-margin-top: 110px; }
+
+            .hero { padding: 60px 0 70px; }
+            .hero h1 { font-size: 34px; }
+            .hero p { font-size: 16px; }
+            .bubble { font-size: 18px; padding: 12px 18px; }
+            .bubble.b2 { top: 90px; }
+            .bubble.b3 { top: 170px; }
+            .bubbles { height: 240px; }
+
+            section { padding: 56px 0; }
+            .section-head h2 { font-size: 28px; }
+
+            .about-media,
+            .cards,
+            .teachers { grid-template-columns: 1fr; }
+
+            .teacher { padding: 20px; }
+            .contact-info,
+            .contact-form { padding: 30px 22px; }
         }
     </style>
 </head>
@@ -255,108 +583,256 @@
 <body>
 
     <header>
-        <h2>英飛英語</h2>
+        <div class="container header-inner">
+            <a href="#top" class="logo">
+                <span class="logo-mark">E</span>
+                英飛英語
+            </a>
 
-        <nav>
-            <a href="#about">關於我們</a>
-            <a href="#products">課程介紹</a>
-            <a href="#teachers">師資介紹</a>
-            <a href="#contact">聯絡我們</a>
-        </nav>
+            <nav aria-label="主選單">
+                <a href="#about">關於我們</a>
+                <a href="#courses">課程介紹</a>
+                <a href="#teachers">師資介紹</a>
+                <a href="#contact" class="nav-cta">免費諮詢</a>
+            </nav>
+        </div>
     </header>
 
-    <div class="hero">
-        <h1>專業教學・成效領先</h1>
-        <p>從兒童美語到多益、雅思，陪你自信開口說英語</p>
-        <a href="#contact" class="button">聯絡我們</a>
-    </div>
+    <main id="top">
 
-    <section id="about" class="about">
-        <h2>關於我們</h2>
-        <div class="about-media">
-            <img src="images/factory.jpg" alt="教室照片">
-            <div class="video">
-                <iframe src="https://www.youtube.com/embed/YvJ6NoUy6RQ"
-                        title="英飛英語介紹影片"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowfullscreen></iframe>
+        <!-- 主視覺 -->
+        <div class="hero">
+            <div class="container hero-inner">
+                <div>
+                    <span class="hero-tag">🎓 專業英語學習中心</span>
+                    <h1>專業教學<br><span>成效領先</span></h1>
+                    <p>從兒童美語到多益、雅思，陪你自信開口說英語。</p>
+                    <div class="hero-actions">
+                        <a href="#contact" class="btn btn-primary">預約免費諮詢</a>
+                        <a href="#courses" class="btn btn-ghost">瀏覽課程</a>
+                    </div>
+                </div>
+
+                <div class="bubbles" aria-hidden="true">
+                    <div class="bubble b1">Hello! 👋<small>你好！</small></div>
+                    <div class="bubble b2">Let's learn English!<small>一起學英語吧！</small></div>
+                    <div class="bubble b3">You can do it! ✨<small>你一定可以！</small></div>
+                </div>
             </div>
         </div>
-        <p>
-            英飛英語成立多年，專注於兒童美語、
-            升學與證照考試、
-            商務英語及客製化學習規劃。
-        </p>
-        <p>
-            我們以專業師資、扎實教學及學員成長為核心價值。
-        </p>
-    </section>
 
-    <section id="products">
-        <h2>我們的課程</h2>
+        <!-- 關於我們 -->
+        <section id="about">
+            <div class="container">
+                <div class="section-head">
+                    <div class="eyebrow">ABOUT US</div>
+                    <h2>關於我們</h2>
+                </div>
 
-        <div class="products">
+                <div class="about-text">
+                    <p>英飛英語成立多年，專注於兒童美語、升學與證照考試、商務英語及客製化學習規劃。</p>
+                    <p>我們以專業師資、扎實教學及學員成長為核心價值。</p>
+                </div>
 
-            <div class="product">
-                <div class="emoji">🧒</div>
-                <h3>兒童美語</h3>
-                <p>從小打好聽說基礎</p>
+                <div class="about-media">
+                    <div class="media">
+                        <img src="images/factory.jpg" alt="教室照片">
+                    </div>
+                    <div class="media">
+                        <iframe src="https://www.youtube.com/embed/YvJ6NoUy6RQ"
+                                title="英飛英語介紹影片"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowfullscreen></iframe>
+                    </div>
+                </div>
             </div>
+        </section>
 
-            <div class="product">
-                <div class="emoji">📝</div>
-                <h3>多益・雅思</h3>
-                <p>針對考試的衝刺課程</p>
+        <!-- 課程 -->
+        <section id="courses" class="bg-soft">
+            <div class="container">
+                <div class="section-head">
+                    <div class="eyebrow">COURSES</div>
+                    <h2>我們的課程</h2>
+                    <p>依不同年齡與目標，提供合適的學習方案。</p>
+                </div>
+
+                <div class="cards">
+                    <div class="card">
+                        <div class="icon">🧒</div>
+                        <h3>兒童美語</h3>
+                        <p>從小打好聽說基礎</p>
+                    </div>
+
+                    <div class="card">
+                        <div class="icon">📝</div>
+                        <h3>多益・雅思</h3>
+                        <p>針對考試的衝刺課程</p>
+                    </div>
+
+                    <div class="card">
+                        <div class="icon">💼</div>
+                        <h3>商務英語</h3>
+                        <p>職場會議與溝通技巧</p>
+                    </div>
+                </div>
             </div>
+        </section>
 
-            <div class="product">
-                <div class="emoji">💼</div>
-                <h3>商務英語</h3>
-                <p>職場會議與溝通技巧</p>
+        <!-- 師資 -->
+        <section id="teachers">
+            <div class="container">
+                <div class="section-head">
+                    <div class="eyebrow">TEACHERS</div>
+                    <h2>師資介紹</h2>
+                    <p>用心教學、陪伴成長的專業團隊。</p>
+                </div>
+
+                <div class="teachers">
+                    <div class="teacher">
+                        <img src="images/teacher1.jpg" alt="王老師">
+                        <div>
+                            <h3>王老師</h3>
+                            <div class="role">資深英語講師</div>
+                            <p>10 年教學經驗，擅長多益與升學考試課程。</p>
+                        </div>
+                    </div>
+
+                    <div class="teacher">
+                        <img src="images/teacher2.jpg" alt="李老師">
+                        <div>
+                            <h3>李老師</h3>
+                            <div class="role">兒童美語講師</div>
+                            <p>活潑生動的教學方式，帶孩子愛上說英語。</p>
+                        </div>
+                    </div>
+                </div>
             </div>
+        </section>
 
-        </div>
-    </section>
+        <!-- 聯絡 -->
+        <section id="contact" class="bg-soft">
+            <div class="container">
+                <div class="section-head">
+                    <div class="eyebrow">CONTACT</div>
+                    <h2>聯絡我們</h2>
+                    <p>歡迎與我們聯繫，了解更多課程資訊。</p>
+                </div>
 
-    <section id="teachers" class="about">
-        <h2>師資介紹</h2>
+                <div class="contact-wrap">
+                    <div class="contact-info">
+                        <h3>預約免費諮詢</h3>
+                        <p>留下您的資料與問題，我們會盡快與您聯繫。</p>
 
-        <div class="teachers">
+                        <div class="info-row">
+                            <span class="dot">✉️</span>
+                            <a href="mailto:UWP.LVMH@gmail.com">UWP.LVMH@gmail.com</a>
+                        </div>
+                    </div>
 
-            <div class="teacher">
-                <img src="images/teacher1.jpg" alt="王老師">
-                <h3>王老師</h3>
-                <p class="title">資深英語講師</p>
-                <p>10 年教學經驗，擅長多益與升學考試課程。</p>
+                    <div class="contact-form">
+                        <form id="contactForm" novalidate>
+                            <div class="field">
+                                <label for="f-name">姓名 <span class="req">*</span></label>
+                                <input type="text" id="f-name" autocomplete="name" placeholder="請輸入您的姓名" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="f-email">Email <span class="req">*</span></label>
+                                <input type="email" id="f-email" autocomplete="email" placeholder="example@email.com" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="f-phone">電話（選填）</label>
+                                <input type="tel" id="f-phone" autocomplete="tel" placeholder="方便聯絡的電話">
+                            </div>
+
+                            <div class="field">
+                                <label for="f-message">訊息內容 <span class="req">*</span></label>
+                                <textarea id="f-message" placeholder="想了解的課程、孩子年齡或其他問題…" required></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary" id="submitBtn">送出訊息</button>
+                            <p class="form-error" id="formError"></p>
+                        </form>
+
+                        <div class="form-success" id="formSuccess" hidden>
+                            <div class="check">✓</div>
+                            <h3>感謝您的聯絡！</h3>
+                            <p>我們已收到您的訊息，會盡快與您聯繫。</p>
+                        </div>
+                    </div>
+                </div>
             </div>
+        </section>
 
-            <div class="teacher">
-                <img src="images/teacher2.jpg" alt="李老師">
-                <h3>李老師</h3>
-                <p class="title">兒童美語講師</p>
-                <p>活潑生動的教學方式，帶孩子愛上說英語。</p>
-            </div>
-
-        </div>
-    </section>
-
-    <section id="contact">
-        <h2>聯絡我們</h2>
-        <p>歡迎與我們聯繫，了解更多課程資訊。</p>
-        <p>Email：UWP.LVMH@gmail.com</p>
-
-        <div class="form-embed">
-            <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSfXJlLe88HIfp93jOGqLQTx0l60oddNVEfnU10207JhqgHfTQ/viewform?embedded=true" title="聯絡英飛英語表單">載入中…</iframe>
-        </div>
-        <p class="form-link">
-            表單無法顯示？<a href="https://docs.google.com/forms/d/e/1FAIpQLSfXJlLe88HIfp93jOGqLQTx0l60oddNVEfnU10207JhqgHfTQ/viewform" target="_blank" rel="noopener">在新分頁開啟表單</a>
-        </p>
-    </section>
+    </main>
 
     <footer>
-        © 2026 英飛英語 All Rights Reserved.
+        <div class="container">
+            <a href="#top" class="logo"><span class="logo-mark">E</span>英飛英語</a>
+            <div class="footer-nav">
+                <a href="#about">關於我們</a>
+                <a href="#courses">課程介紹</a>
+                <a href="#teachers">師資介紹</a>
+                <a href="#contact">聯絡我們</a>
+            </div>
+            <div class="copyright">© 2026 英飛英語 All Rights Reserved.</div>
+        </div>
     </footer>
 
+    <script>
+        // ===== Google 表單設定 =====
+        var FORM_ID = "1FAIpQLSfXJlLe88HIfp93jOGqLQTx0l60oddNVEfnU10207JhqgHfTQ";
+        var ENTRY = {
+            name:    "entry.1060536642",   // 姓名
+            email:   "entry.1863309466",   // Email
+            phone:   "entry.1979819105",   // 電話
+            message: "entry.863808787"     // 訊息內容
+        };
+
+        var form = document.getElementById("contactForm");
+        var btn = document.getElementById("submitBtn");
+        var errorBox = document.getElementById("formError");
+
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            errorBox.textContent = "";
+
+            if (!form.checkValidity()) {
+                errorBox.textContent = "請完整填寫必填欄位，並確認 Email 格式正確。";
+                form.reportValidity();
+                return;
+            }
+
+            if (JSON.stringify(ENTRY).indexOf("XXXXXXXX") !== -1) {
+                errorBox.textContent = "表單尚未設定完成，請稍後再試。";
+                return;
+            }
+
+            var data = new FormData();
+            data.append(ENTRY.name, document.getElementById("f-name").value.trim());
+            data.append(ENTRY.email, document.getElementById("f-email").value.trim());
+            data.append(ENTRY.phone, document.getElementById("f-phone").value.trim());
+            data.append(ENTRY.message, document.getElementById("f-message").value.trim());
+
+            btn.disabled = true;
+            btn.textContent = "送出中…";
+
+            fetch("https://docs.google.com/forms/d/e/" + FORM_ID + "/formResponse", {
+                method: "POST",
+                mode: "no-cors",
+                body: data
+            }).then(function () {
+                form.hidden = true;
+                document.getElementById("formSuccess").hidden = false;
+            }).catch(function () {
+                btn.disabled = false;
+                btn.textContent = "送出訊息";
+                errorBox.textContent = "送出失敗，請檢查網路後再試一次。";
+            });
+        });
+    </script>
 
 </body>
 </html>
