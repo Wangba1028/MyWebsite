@@ -42,7 +42,7 @@
 
         img { max-width: 100%; }
 
-        section[id] { scroll-margin-top: 80px; }
+        section[id] { scroll-margin-top: 120px; }
 
         .container {
             max-width: 1100px;
@@ -81,6 +81,13 @@
 
         .btn-ghost:hover { background: rgba(255, 255, 255, .12); }
 
+        /* ===== 頂部固定區（公告列 + 頁首）===== */
+        .top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
         /* ===== 測試公告列 ===== */
         .test-notice {
             background: var(--amber);
@@ -94,9 +101,7 @@
 
         /* ===== 頁首 ===== */
         header {
-            position: sticky;
-            top: 0;
-            z-index: 100;
+            position: relative;
             background: rgba(255, 255, 255, .92);
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
@@ -582,7 +587,7 @@
             nav { width: 100%; overflow-x: auto; justify-content: flex-start; padding-bottom: 6px; }
             nav a { white-space: nowrap; padding: 6px 12px; font-size: 15px; }
             nav a.nav-cta { margin-left: 0; }
-            section[id] { scroll-margin-top: 110px; }
+            section[id] { scroll-margin-top: 155px; }
 
             .hero { padding: 32px 0 36px; }
             .hero h1 { font-size: 28px; }
@@ -608,6 +613,7 @@
 
 <body>
 
+    <div class="top-bar">
     <div class="test-notice" role="note">內部測試使用，資料為杜撰</div>
 
     <header>
@@ -627,6 +633,7 @@
             </nav>
         </div>
     </header>
+    </div>
 
     <main id="top">
 
@@ -758,6 +765,13 @@
                             <span class="dot">✉️</span>
                             <a href="mailto:UWP.LVMH@gmail.com">UWP.LVMH@gmail.com</a>
                         </div>
+
+                        <div class="info-row">
+                            <span class="dot">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3z"/></svg>
+                            </span>
+                            <a href="https://www.facebook.com/profile.php?id=100063908895326" target="_blank" rel="noopener">Facebook 粉絲專頁</a>
+                        </div>
                     </div>
 
                     <div class="contact-form">
@@ -811,6 +825,7 @@
                 <a href="#courses">課程介紹</a>
                 <a href="#teachers">師資介紹</a>
                 <a href="#contact">聯絡我們</a>
+                <a href="https://www.facebook.com/profile.php?id=100063908895326" target="_blank" rel="noopener">Facebook</a>
             </div>
             <div class="copyright">© 2026 英飛英語 All Rights Reserved.</div>
         </div>
