@@ -33,7 +33,7 @@
         border-radius: 12px;
         overflow: hidden;
         cursor: crosshair;
-        touch-action: manipulation;
+        touch-action: none;
         -webkit-tap-highlight-color: transparent;
         user-select: none;
     }
@@ -49,6 +49,14 @@
         left: 0;
         width: 100%;
         height: 100%;
+        pointer-events: none;
+    }
+
+    #dragRect {
+        position: absolute;
+        display: none;
+        border: 3px dashed #00e5ff;
+        background: rgba(0, 229, 255, 0.15);
         pointer-events: none;
     }
 
@@ -139,13 +147,15 @@
 <div class="camera-box" id="cameraBox">
     <video id="camera" autoplay playsinline muted></video>
     <canvas id="canvas"></canvas>
+    <div id="dragRect"></div>
 </div>
 
-<div id="tapHint">開啟攝影機後，點擊畫面中要追蹤的紅綠燈</div>
+<div id="tapHint">開啟攝影機後，點擊要追蹤的紅綠燈；橫式燈號請用手指拖曳框選整組燈</div>
 
 <div>
     <button id="startBtn" onclick="startCamera()">開啟攝影機</button>
     <button id="clearBtn" class="secondary" onclick="clearTarget()" disabled>取消鎖定</button>
+    <button id="shapeBtn" class="secondary" onclick="toggleShape()">手動框形狀：直式 ▮</button>
     <button id="stopBtn" onclick="stopCamera()" disabled>停止辨識</button>
 </div>
 
@@ -197,6 +207,9 @@ const MAX_LOST_FRAMES = 8;   // 鎖定的燈連續找不到幾次後放棄（非
 
 // 最近一次偵測到的所有紅綠燈（點擊時用來判斷點到哪一個）
 let lastLights = [];
+
+// 手動框預設形狀：vertical（直式）或 horizontal（橫式）
+let manualShape = "vertical";
 
 // 顏色分析畫布
 const sampleCanvas = document.createElement("canvas");
@@ -437,18 +450,100 @@ function resetState() {
 }
 
 // ===== 點擊畫面：鎖定紅綠燈 =====
+// 點一下：選取燈；拖曳：自己框出整組燈（橫式燈號建議用拖曳）
+let dragging = false;
+let dragStart = null;
+const dragRectEl = document.getElementById("dragRect");
+
+function relPos(e) {
+
+    const rect = cameraBox.getBoundingClientRect();
+
+    return {
+        x: Math.min(Math.max(0, e.clientX - rect.left), rect.width),
+        y: Math.min(Math.max(0, e.clientY - rect.top), rect.height),
+        rect: rect
+    };
+}
+
 cameraBox.addEventListener("pointerdown", function (e) {
 
     if (!running || camera.videoWidth === 0) return;
 
-    const rect = cameraBox.getBoundingClientRect();
+    dragging = true;
+    dragStart = relPos(e);
 
-    // 把點擊位置換算成影像座標
-    const vx = (e.clientX - rect.left) * (camera.videoWidth / rect.width);
-    const vy = (e.clientY - rect.top) * (camera.videoHeight / rect.height);
-
-    selectTarget(vx, vy);
+    cameraBox.setPointerCapture(e.pointerId);
 });
+
+cameraBox.addEventListener("pointermove", function (e) {
+
+    if (!dragging) return;
+
+    const p = relPos(e);
+
+    if (Math.hypot(p.x - dragStart.x, p.y - dragStart.y) < 12) return;
+
+    dragRectEl.style.display = "block";
+    dragRectEl.style.left = Math.min(p.x, dragStart.x) + "px";
+    dragRectEl.style.top = Math.min(p.y, dragStart.y) + "px";
+    dragRectEl.style.width = Math.abs(p.x - dragStart.x) + "px";
+    dragRectEl.style.height = Math.abs(p.y - dragStart.y) + "px";
+});
+
+cameraBox.addEventListener("pointerup", function (e) {
+
+    if (!dragging) return;
+
+    dragging = false;
+    dragRectEl.style.display = "none";
+
+    const p = relPos(e);
+
+    // 螢幕座標換算成影像座標
+    const sx = camera.videoWidth / p.rect.width;
+    const sy = camera.videoHeight / p.rect.height;
+
+    const dist = Math.hypot(p.x - dragStart.x, p.y - dragStart.y);
+
+    if (dist >= 20) {
+
+        // 拖曳：用使用者框出的範圍當手動框
+        const w = Math.abs(p.x - dragStart.x) * sx;
+        const h = Math.abs(p.y - dragStart.y) * sy;
+
+        if (w >= 10 && h >= 10) {
+
+            setTarget({
+                x: Math.min(p.x, dragStart.x) * sx,
+                y: Math.min(p.y, dragStart.y) * sy,
+                w: w,
+                h: h,
+                manual: true
+            });
+        }
+
+        return;
+    }
+
+    // 點擊
+    selectTarget(dragStart.x * sx, dragStart.y * sy);
+});
+
+cameraBox.addEventListener("pointercancel", function () {
+
+    dragging = false;
+    dragRectEl.style.display = "none";
+});
+
+// 切換手動框預設形狀
+function toggleShape() {
+
+    manualShape = (manualShape === "vertical") ? "horizontal" : "vertical";
+
+    document.getElementById("shapeBtn").textContent =
+        manualShape === "vertical" ? "手動框形狀：直式 ▮" : "手動框形狀：橫式 ▬";
+}
 
 function selectTarget(px, py) {
 
@@ -495,8 +590,15 @@ function selectTarget(px, py) {
     }
 
     // 3) 完全沒偵測到：以點擊位置建立手動框（AI 漏抓時的備援）
-    const h = camera.videoHeight * 0.16;
-    const w = h * 0.5;
+    let w, h;
+
+    if (manualShape === "horizontal") {
+        w = camera.videoWidth * 0.2;
+        h = w * 0.4;
+    } else {
+        h = camera.videoHeight * 0.16;
+        w = h * 0.5;
+    }
 
     const x = Math.min(Math.max(0, px - w / 2), camera.videoWidth - w);
     const y = Math.min(Math.max(0, py - h / 2), camera.videoHeight - h);
@@ -670,7 +772,8 @@ async function detectTrafficLight() {
             if (target) {
 
                 // ===== 已鎖定：只分析使用者選的那盞燈 =====
-                const match = matchTarget(lights);
+                // 手動框是使用者自己框的，位置固定，不會被 AI 偵測框拉走
+                const match = target.manual ? null : matchTarget(lights);
 
                 if (match) {
 
@@ -705,7 +808,7 @@ async function detectTrafficLight() {
                     details.textContent =
                         "已鎖定目標 | 畫面中共 " + lights.length +
                         " 個紅綠燈 | 色彩分析：" + color +
-                        (match ? "" : "（暫時追蹤不到，沿用上次位置）");
+                        (match ? "" : (target.manual ? "（手動框，位置固定）" : "（暫時追蹤不到，沿用上次位置）"));
                 }
 
             } else if (lights.length === 1) {
@@ -742,7 +845,7 @@ async function detectTrafficLight() {
                 resetState();
 
                 details.textContent =
-                    "尚未找到交通號誌。可直接點擊畫面中的燈，用手動框鎖定";
+                    "AI 尚未找到交通號誌（橫式燈號常會漏掉）。請用手指拖曳框選整組燈，或點擊燈的位置";
             }
         }
 
