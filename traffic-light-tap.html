@@ -563,7 +563,7 @@ function selectTarget(px, py) {
     if (inside.length > 0) {
 
         const b = inside[0].bbox;
-        setTarget({ x: b[0], y: b[1], w: b[2], h: b[3], manual: false });
+        setTarget({ x: b[0], y: b[1], w: b[2], h: b[3], manual: false, kind: inside[0].kind || "ai" });
         return;
     }
 
@@ -585,7 +585,7 @@ function selectTarget(px, py) {
     if (nearest && nearestDist <= maxDist) {
 
         const b = nearest.bbox;
-        setTarget({ x: b[0], y: b[1], w: b[2], h: b[3], manual: false });
+        setTarget({ x: b[0], y: b[1], w: b[2], h: b[3], manual: false, kind: nearest.kind || "ai" });
         return;
     }
 
@@ -690,8 +690,12 @@ function matchTarget(lights) {
     const tcx = target.x + target.w / 2;
     const tcy = target.y + target.h / 2;
 
-    // 允許的移動距離：目標大小的 1.5 倍（至少 40px）
-    const limit = Math.max(40, Math.max(target.w, target.h) * 1.5);
+    // 允許的移動距離
+    // 發光燈號（lamp）：橫式燈亮的位置會左右跳動，所以放寬
+    const size = Math.max(target.w, target.h);
+    const limit = target.kind === "lamp"
+        ? Math.max(40, size * 2.2)
+        : Math.max(40, size * 1.5);
 
     let best = null;
     let bestDist = Infinity;
@@ -732,6 +736,162 @@ function drawBox(box, color, lineWidth, label) {
     }
 }
 
+// ===== 發光燈號偵測：不靠 AI 模型，直式、橫式都抓得到 =====
+// 原理：找出畫面中又亮又飽和的紅／黃／綠小圓點，而且周圍要有深色燈殼
+const lampCanvas = document.createElement("canvas");
+const lampCtx = lampCanvas.getContext("2d", { willReadFrequently: true });
+const LAMP_W = 320;
+const LAMP_NAMES = [null, "RED", "YELLOW", "GREEN"];
+
+function findLamps(video) {
+
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+
+    const W = LAMP_W;
+    const H = Math.max(1, Math.round(vh * W / vw));
+    const k = vw / W;   // 縮小圖座標 → 原影像座標
+
+    if (lampCanvas.width !== W || lampCanvas.height !== H) {
+        lampCanvas.width = W;
+        lampCanvas.height = H;
+    }
+
+    lampCtx.drawImage(video, 0, 0, W, H);
+
+    const data = lampCtx.getImageData(0, 0, W, H).data;
+
+    const n = W * H;
+    const cls = new Uint8Array(n);      // 0 無, 1 紅, 2 黃, 3 綠
+    const val = new Float32Array(n);    // 亮度
+
+    for (let p = 0; p < n; p++) {
+
+        const hsv = rgbToHsv(data[p * 4], data[p * 4 + 1], data[p * 4 + 2]);
+
+        val[p] = hsv.v;
+
+        if (hsv.v < 0.6 || hsv.s < 0.3) continue;
+
+        if (hsv.h <= 18 || hsv.h >= 345) cls[p] = 1;
+        else if (hsv.h >= 35 && hsv.h <= 65) cls[p] = 2;
+        else if (hsv.h >= 75 && hsv.h <= 175) cls[p] = 3;
+    }
+
+    const seen = new Uint8Array(n);
+    const stack = [];
+    const found = [];
+
+    for (let start = 0; start < n; start++) {
+
+        if (!cls[start] || seen[start]) continue;
+
+        const c = cls[start];
+
+        let minX = W, maxX = 0, minY = H, maxY = 0, count = 0;
+
+        stack.length = 0;
+        stack.push(start);
+        seen[start] = 1;
+
+        while (stack.length > 0) {
+
+            const q = stack.pop();
+            const qx = q % W;
+            const qy = (q - qx) / W;
+
+            count++;
+
+            if (qx < minX) minX = qx;
+            if (qx > maxX) maxX = qx;
+            if (qy < minY) minY = qy;
+            if (qy > maxY) maxY = qy;
+
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+
+                    const nx = qx + dx;
+                    const ny = qy + dy;
+
+                    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+
+                    const r = ny * W + nx;
+
+                    if (!seen[r] && cls[r] === c) {
+                        seen[r] = 1;
+                        stack.push(r);
+                    }
+                }
+            }
+        }
+
+        const bw = maxX - minX + 1;
+        const bh = maxY - minY + 1;
+
+        // 大小：太小是雜訊，太大是招牌或車身
+        if (count < 6) continue;
+        if (bw < 3 || bh < 3 || bw > W * 0.12 || bh > W * 0.12) continue;
+
+        // 形狀：要接近圓形（長寬比、填滿率）
+        const aspect = bw / bh;
+        if (aspect < 0.6 || aspect > 1.67) continue;
+
+        const fill = count / (bw * bh);
+        if (fill < 0.35) continue;
+        if (bw > 8 && fill > 0.95) continue;
+
+        // 周圍要有一定比例的深色（燈殼）
+        const pad = Math.max(3, Math.round(Math.max(bw, bh) * 0.8));
+
+        let ringTotal = 0;
+        let ringDark = 0;
+
+        for (let y = Math.max(0, minY - pad); y <= Math.min(H - 1, maxY + pad); y++) {
+            for (let x = Math.max(0, minX - pad); x <= Math.min(W - 1, maxX + pad); x++) {
+
+                if (x >= minX && x <= maxX && y >= minY && y <= maxY) continue;
+
+                ringTotal++;
+
+                if (val[y * W + x] < 0.4) ringDark++;
+            }
+        }
+
+        if (ringTotal === 0 || ringDark / ringTotal < 0.2) continue;
+
+        // 亮燈的 LED 中心通常很亮（接近過曝），擋掉招牌、車身的反光
+        let core = 0;
+
+        for (let y = minY; y <= maxY; y++) {
+            for (let x = minX; x <= maxX; x++) {
+                if (val[y * W + x] >= 0.88) core++;
+            }
+        }
+
+        if (core < 4) continue;
+
+        // 框稍微放大一點，比較好點擊
+        const ex = Math.max(bw, bh) * 0.3;
+
+        found.push({
+            bbox: [
+                (minX - ex) * k,
+                (minY - ex) * k,
+                (bw + ex * 2) * k,
+                (bh + ex * 2) * k
+            ],
+            color: LAMP_NAMES[c],
+            kind: "lamp",
+            score: 1,
+            size: count
+        });
+    }
+
+    found.sort(function (a, b) { return b.size - a.size; });
+
+    return found.slice(0, 8);
+}
+
 // 持續辨識交通號誌
 async function detectTrafficLight() {
 
@@ -756,11 +916,28 @@ async function detectTrafficLight() {
             // 這次 await 期間使用者可能已按停止
             if (!running) return;
 
-            const lights = predictions.filter(
+            const aiLights = predictions.filter(
                 item =>
                     item.class === "traffic light" &&
                     item.score >= MIN_SCORE
             );
+
+            // 另外用顏色找「發光的燈」，補 AI 漏抓的（橫式燈很常漏）
+            const rawLamps = findLamps(camera);
+
+            // 發光燈若已落在 AI 的框裡，就不重複顯示
+            const lamps = rawLamps.filter(function (lp) {
+
+                const cx = lp.bbox[0] + lp.bbox[2] / 2;
+                const cy = lp.bbox[1] + lp.bbox[3] / 2;
+
+                return !aiLights.some(function (a) {
+                    const [x, y, w, h] = a.bbox;
+                    return cx >= x && cx <= x + w && cy >= y && cy <= y + h;
+                });
+            });
+
+            const lights = aiLights.concat(lamps);
 
             lastLights = lights;
 
@@ -778,7 +955,7 @@ async function detectTrafficLight() {
                 if (match) {
 
                     const b = match.bbox;
-                    target = { x: b[0], y: b[1], w: b[2], h: b[3], manual: target.manual };
+                    target = { x: b[0], y: b[1], w: b[2], h: b[3], manual: target.manual, kind: match.kind || "ai" };
                     lostFrames = 0;
 
                 } else {
@@ -801,7 +978,31 @@ async function detectTrafficLight() {
 
                     drawBox(box, "#00e5ff", 5, "已鎖定");
 
-                    const color = analyzeColor(camera, box);
+                    let color;
+
+                    if (match && match.kind === "lamp") {
+
+                        // 鎖定的是發光燈：顏色直接用它的顏色
+                        color = match.color;
+
+                    } else if (target.manual) {
+
+                        // 手動框：框裡若有發光燈，優先用它的顏色
+                        const inBox = rawLamps.filter(function (lp) {
+                            const cx = lp.bbox[0] + lp.bbox[2] / 2;
+                            const cy = lp.bbox[1] + lp.bbox[3] / 2;
+                            return cx >= target.x && cx <= target.x + target.w &&
+                                   cy >= target.y && cy <= target.y + target.h;
+                        });
+
+                        color = inBox.length > 0
+                            ? inBox[0].color
+                            : analyzeColor(camera, box);
+
+                    } else {
+
+                        color = analyzeColor(camera, box);
+                    }
 
                     updateState(color);
 
@@ -816,17 +1017,20 @@ async function detectTrafficLight() {
                 // ===== 沒鎖定、畫面只有一個燈：自動分析（和原版一樣）=====
                 const light = lights[0];
 
-                drawBox(light.bbox, "#00ff66", 4,
-                    "Traffic Light " + Math.round(light.score * 100) + "%");
+                const isLamp = light.kind === "lamp";
 
-                const color = analyzeColor(camera, light.bbox);
+                drawBox(light.bbox, "#00ff66", 4,
+                    isLamp ? "發光燈號" : "Traffic Light " + Math.round(light.score * 100) + "%");
+
+                const color = isLamp ? light.color : analyzeColor(camera, light.bbox);
 
                 updateState(color);
 
-                details.textContent =
-                    "找到交通號誌 | AI 信心度：" +
-                    Math.round(light.score * 100) +
-                    "% | 色彩分析：" + color;
+                details.textContent = isLamp
+                    ? "找到發光燈號（顏色偵測）| 色彩分析：" + color
+                    : "找到交通號誌 | AI 信心度：" +
+                      Math.round(light.score * 100) +
+                      "% | 色彩分析：" + color;
 
             } else if (lights.length > 1) {
 
@@ -845,7 +1049,7 @@ async function detectTrafficLight() {
                 resetState();
 
                 details.textContent =
-                    "AI 尚未找到交通號誌（橫式燈號常會漏掉）。請用手指拖曳框選整組燈，或點擊燈的位置";
+                    "尚未找到交通號誌。請調整角度，或用手指拖曳框選整組燈";
             }
         }
 
