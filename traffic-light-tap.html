@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 紅綠燈辨識系統（點擊輔助版）</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        background: #ffffff;
+        color: #222;
+        padding: 15px;
+        margin: 0;
+        transition: background-color 0.3s ease;
+    }
+
+    h1 {
+        color: #263b55;
+    }
+
+    .camera-box {
+        position: relative;
+        width: 100%;
+        max-width: 700px;
+        margin: auto;
+        background: #222;
+        border-radius: 12px;
+        overflow: hidden;
+        cursor: crosshair;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+    }
+
+    video {
+        width: 100%;
+        display: block;
+    }
+
+    canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+    }
+
+    #tapHint {
+        max-width: 700px;
+        margin: 10px auto 0;
+        padding: 10px 14px;
+        border-radius: 8px;
+        background: rgba(37, 99, 235, 0.12);
+        color: #1e3a8a;
+        font-size: 16px;
+        font-weight: bold;
+    }
+
+    button {
+        padding: 13px 22px;
+        margin: 10px 5px;
+        border: none;
+        border-radius: 8px;
+        background: #2563eb;
+        color: white;
+        font-size: 16px;
+        cursor: pointer;
+    }
+
+    button.secondary {
+        background: #475569;
+    }
+
+    button:disabled {
+        background: #999;
+        cursor: not-allowed;
+    }
+
+    .panel {
+        max-width: 700px;
+        margin: 15px auto;
+        padding: 18px;
+        background: rgba(255,255,255,0.94);
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+
+    #lightStatus {
+        font-size: 30px;
+        font-weight: bold;
+        margin: 15px;
+    }
+
+    .red {
+        color: #dc2626;
+    }
+
+    .green {
+        color: #16a34a;
+    }
+
+    .yellow {
+        color: #ca8a04;
+    }
+
+    .unknown {
+        color: #777;
+    }
+
+    #event {
+        font-size: 21px;
+        font-weight: bold;
+        color: #16a34a;
+    }
+
+    #details {
+        color: #555;
+        line-height: 1.8;
+    }
+
+    #history {
+        color: #555;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>AI 紅綠燈辨識系統</h1>
+<p>即時辨識交通號誌及燈號變化（點擊輔助版）</p>
+
+<div class="camera-box" id="cameraBox">
+    <video id="camera" autoplay playsinline muted></video>
+    <canvas id="canvas"></canvas>
+</div>
+
+<div id="tapHint">開啟攝影機後，點擊畫面中要追蹤的紅綠燈</div>
+
+<div>
+    <button id="startBtn" onclick="startCamera()">開啟攝影機</button>
+    <button id="clearBtn" class="secondary" onclick="clearTarget()" disabled>取消鎖定</button>
+    <button id="stopBtn" onclick="stopCamera()" disabled>停止辨識</button>
+</div>
+
+<div class="panel">
+    <h2>目前燈號</h2>
+    <div id="lightStatus" class="unknown">等待辨識</div>
+    <div id="details">正在準備 AI 模型...</div>
+</div>
+
+<div class="panel">
+    <h2>燈號變化紀錄</h2>
+    <div id="event">尚未偵測到紅燈轉綠燈</div>
+    <p id="history">等待事件發生...</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+
+<script>
+
+const camera = document.getElementById("camera");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const cameraBox = document.getElementById("cameraBox");
+
+const statusBox = document.getElementById("lightStatus");
+const details = document.getElementById("details");
+const tapHint = document.getElementById("tapHint");
+
+let model = null;
+let stream = null;
+let running = false;
+
+let stableState = "UNKNOWN";
+let candidateState = "UNKNOWN";
+let candidateCount = 0;
+
+// 連續三次辨識確認
+const REQUIRED_COUNT = 3;
+
+// 偵測門檻（畫面有很多燈時放低一點，才不會漏掉）
+const MIN_SCORE = 0.25;
+
+// ===== 點擊鎖定相關 =====
+// target: 使用者鎖定的紅綠燈 { x, y, w, h, manual }
+let target = null;
+let lostFrames = 0;
+const MAX_LOST_FRAMES = 8;   // 鎖定的燈連續找不到幾次後放棄（非手動框）
+
+// 最近一次偵測到的所有紅綠燈（點擊時用來判斷點到哪一個）
+let lastLights = [];
+
+// 顏色分析畫布
+const sampleCanvas = document.createElement("canvas");
+sampleCanvas.width = 64;
+sampleCanvas.height = 64;
+
+const sampleCtx = sampleCanvas.getContext("2d", {
+    willReadFrequently: true
+});
+
+// 載入 AI 模型
+async function loadAI() {
+    try {
+        details.textContent = "正在下載 AI 模型...";
+
+        model = await cocoSsd.load();
+
+        details.textContent = "AI 模型載入完成，可以開啟攝影機";
+
+    } catch (error) {
+        details.textContent = "AI 模型載入失敗：" + error.message;
+        console.error(error);
+    }
+}
+
+// RGB 轉 HSV
+function rgbToHsv(r, g, b) {
+
+    r /= 255;
+    g /= 255;
+    b /= 255;
+
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const delta = max - min;
+
+    let h = 0;
+
+    if (delta !== 0) {
+        if (max === r) {
+            h = 60 * (((g - b) / delta) % 6);
+        } else if (max === g) {
+            h = 60 * ((b - r) / delta + 2);
+        } else {
+            h = 60 * ((r - g) / delta + 4);
+        }
+    }
+
+    if (h < 0) h += 360;
+
+    return {
+        h: h,
+        s: max === 0 ? 0 : delta / max,
+        v: max
+    };
+}
+
+// 分析交通號誌顏色
+function analyzeColor(video, box) {
+
+    const [x, y, width, height] = box;
+
+    const sx = Math.max(0, x);
+    const sy = Math.max(0, y);
+
+    const sw = Math.min(width, video.videoWidth - sx);
+    const sh = Math.min(height, video.videoHeight - sy);
+
+    if (sw <= 0 || sh <= 0) return "UNKNOWN";
+
+    sampleCtx.drawImage(
+        video,
+        sx, sy, sw, sh,
+        0, 0, 64, 64
+    );
+
+    const pixels = sampleCtx.getImageData(
+        0, 0, 64, 64
+    ).data;
+
+    let redCount = 0;
+    let yellowCount = 0;
+    let greenCount = 0;
+
+    for (let i = 0; i < pixels.length; i += 4) {
+
+        const r = pixels[i];
+        const g = pixels[i + 1];
+        const b = pixels[i + 2];
+
+        const hsv = rgbToHsv(r, g, b);
+
+        if (hsv.s < 0.45 || hsv.v < 0.35) {
+            continue;
+        }
+
+        // 紅色
+        if (hsv.h <= 18 || hsv.h >= 345) {
+            redCount++;
+        }
+
+        // 黃色
+        if (hsv.h >= 35 && hsv.h <= 65) {
+            yellowCount++;
+        }
+
+        // 綠色
+        if (hsv.h >= 70 && hsv.h <= 165) {
+            greenCount++;
+        }
+    }
+
+    const total = redCount + yellowCount + greenCount;
+
+    if (total < 8) return "UNKNOWN";
+
+    // 判斷哪種顏色占優勢
+    if (
+        redCount > greenCount * 1.4 &&
+        redCount > yellowCount * 1.4
+    ) {
+        return "RED";
+    }
+
+    if (
+        yellowCount > redCount * 1.4 &&
+        yellowCount > greenCount * 1.4
+    ) {
+        return "YELLOW";
+    }
+
+    if (
+        greenCount > redCount * 1.4 &&
+        greenCount > yellowCount * 1.4
+    ) {
+        return "GREEN";
+    }
+
+    return "UNKNOWN";
+}
+
+// 更新背景顏色
+function updateBackground(state) {
+
+    if (state === "RED") {
+        document.body.style.backgroundColor = "#DC2626";
+
+    } else if (state === "GREEN") {
+        document.body.style.backgroundColor = "#16A34A";
+
+    } else if (state === "YELLOW") {
+        document.body.style.backgroundColor = "#FACC15";
+
+    } else {
+        document.body.style.backgroundColor = "#FFFFFF";
+    }
+}
+
+// 顯示燈號
+function showStatus() {
+
+    updateBackground(stableState);
+
+    if (stableState === "RED") {
+
+        statusBox.textContent = "🔴 紅燈 RED";
+        statusBox.className = "red";
+
+    } else if (stableState === "GREEN") {
+
+        statusBox.textContent = "🟢 綠燈 GREEN";
+        statusBox.className = "green";
+
+    } else if (stableState === "YELLOW") {
+
+        statusBox.textContent = "🟡 黃燈 YELLOW";
+        statusBox.className = "yellow";
+
+    } else {
+
+        statusBox.textContent = "⚪ 未偵測到燈號";
+        statusBox.className = "unknown";
+    }
+}
+
+// 紅燈轉綠燈事件
+function onRedToGreen() {
+
+    const time = new Date().toLocaleTimeString("zh-TW");
+
+    document.getElementById("event").textContent =
+        "🚦 偵測到紅燈轉綠燈！";
+
+    document.getElementById("history").textContent =
+        "發生時間：" + time;
+
+    console.log("Red to Green detected!");
+}
+
+// 更新穩定狀態
+function updateState(newState) {
+
+    if (newState === "UNKNOWN") {
+        candidateState = "UNKNOWN";
+        candidateCount = 0;
+        return;
+    }
+
+    if (newState === candidateState) {
+        candidateCount++;
+    } else {
+        candidateState = newState;
+        candidateCount = 1;
+    }
+
+    if (candidateCount < REQUIRED_COUNT) return;
+
+    if (stableState !== candidateState) {
+
+        const oldState = stableState;
+
+        stableState = candidateState;
+
+        if (oldState === "RED" && stableState === "GREEN") {
+            onRedToGreen();
+        }
+
+        showStatus();
+    }
+}
+
+// 重設燈號狀態（換目標或沒有目標時使用）
+function resetState() {
+    stableState = "UNKNOWN";
+    candidateState = "UNKNOWN";
+    candidateCount = 0;
+    showStatus();
+}
+
+// ===== 點擊畫面：鎖定紅綠燈 =====
+cameraBox.addEventListener("pointerdown", function (e) {
+
+    if (!running || camera.videoWidth === 0) return;
+
+    const rect = cameraBox.getBoundingClientRect();
+
+    // 把點擊位置換算成影像座標
+    const vx = (e.clientX - rect.left) * (camera.videoWidth / rect.width);
+    const vy = (e.clientY - rect.top) * (camera.videoHeight / rect.height);
+
+    selectTarget(vx, vy);
+});
+
+function selectTarget(px, py) {
+
+    // 1) 點在某個偵測框裡面：選面積最小的（避免點到大框）
+    const pad = 12;
+
+    let inside = lastLights.filter(function (l) {
+        const [x, y, w, h] = l.bbox;
+        return px >= x - pad && px <= x + w + pad &&
+               py >= y - pad && py <= y + h + pad;
+    });
+
+    inside.sort(function (a, b) {
+        return a.bbox[2] * a.bbox[3] - b.bbox[2] * b.bbox[3];
+    });
+
+    if (inside.length > 0) {
+
+        const b = inside[0].bbox;
+        setTarget({ x: b[0], y: b[1], w: b[2], h: b[3], manual: false });
+        return;
+    }
+
+    // 2) 沒點到框，但附近有偵測框：選最近的
+    const maxDist = camera.videoWidth * 0.12;
+
+    let nearest = null;
+    let nearestDist = Infinity;
+
+    lastLights.forEach(function (l) {
+        const [x, y, w, h] = l.bbox;
+        const d = Math.hypot(px - (x + w / 2), py - (y + h / 2));
+        if (d < nearestDist) {
+            nearestDist = d;
+            nearest = l;
+        }
+    });
+
+    if (nearest && nearestDist <= maxDist) {
+
+        const b = nearest.bbox;
+        setTarget({ x: b[0], y: b[1], w: b[2], h: b[3], manual: false });
+        return;
+    }
+
+    // 3) 完全沒偵測到：以點擊位置建立手動框（AI 漏抓時的備援）
+    const h = camera.videoHeight * 0.16;
+    const w = h * 0.5;
+
+    const x = Math.min(Math.max(0, px - w / 2), camera.videoWidth - w);
+    const y = Math.min(Math.max(0, py - h / 2), camera.videoHeight - h);
+
+    setTarget({ x: x, y: y, w: w, h: h, manual: true });
+}
+
+function setTarget(t) {
+
+    target = t;
+    lostFrames = 0;
+
+    resetState();
+
+    document.getElementById("clearBtn").disabled = false;
+
+    tapHint.textContent = t.manual
+        ? "已用手動框鎖定（AI 沒抓到這盞燈）。點擊其他位置可重新選擇"
+        : "已鎖定這盞燈。點擊其他紅綠燈可切換";
+}
+
+function clearTarget() {
+
+    target = null;
+    lostFrames = 0;
+
+    resetState();
+
+    document.getElementById("clearBtn").disabled = true;
+
+    tapHint.textContent = "已取消鎖定。點擊畫面中要追蹤的紅綠燈";
+}
+
+// 開啟攝影機
+async function startCamera() {
+
+    if (!model) {
+        details.textContent = "AI 模型尚未載入完成";
+        return;
+    }
+
+    try {
+
+        stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+                facingMode: { ideal: "environment" },
+                width: { ideal: 640 },
+                height: { ideal: 480 }
+            }
+        });
+
+        camera.srcObject = stream;
+        await camera.play();
+
+        running = true;
+
+        target = null;
+        lostFrames = 0;
+        lastLights = [];
+
+        resetState();
+
+        document.getElementById("startBtn").disabled = true;
+        document.getElementById("stopBtn").disabled = false;
+        document.getElementById("clearBtn").disabled = true;
+
+        canvas.width = camera.videoWidth;
+        canvas.height = camera.videoHeight;
+
+        tapHint.textContent = "點擊畫面中要追蹤的紅綠燈";
+        details.textContent = "AI 正在尋找交通號誌...";
+
+        detectTrafficLight();
+
+    } catch (error) {
+
+        details.textContent = "攝影機開啟失敗：" + error.message;
+        console.error(error);
+
+    }
+}
+
+// 在偵測結果中，找出最像「已鎖定那盞燈」的一個
+function matchTarget(lights) {
+
+    if (!target) return null;
+
+    const tcx = target.x + target.w / 2;
+    const tcy = target.y + target.h / 2;
+
+    // 允許的移動距離：目標大小的 1.5 倍（至少 40px）
+    const limit = Math.max(40, Math.max(target.w, target.h) * 1.5);
+
+    let best = null;
+    let bestDist = Infinity;
+
+    lights.forEach(function (l) {
+        const [x, y, w, h] = l.bbox;
+        const d = Math.hypot(tcx - (x + w / 2), tcy - (y + h / 2));
+        if (d < bestDist) {
+            bestDist = d;
+            best = l;
+        }
+    });
+
+    return (best && bestDist <= limit) ? best : null;
+}
+
+// 畫框
+function drawBox(box, color, lineWidth, label) {
+
+    const [x, y, w, h] = box;
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.strokeRect(x, y, w, h);
+
+    if (label) {
+
+        ctx.font = "bold 18px Arial";
+
+        const textWidth = ctx.measureText(label).width;
+        const ty = Math.max(22, y - 6);
+
+        ctx.fillStyle = "rgba(0,0,0,0.6)";
+        ctx.fillRect(x, ty - 18, textWidth + 8, 24);
+
+        ctx.fillStyle = color;
+        ctx.fillText(label, x + 4, ty);
+    }
+}
+
+// 持續辨識交通號誌
+async function detectTrafficLight() {
+
+    if (!running) return;
+
+    try {
+
+        if (camera.readyState >= 2 && camera.videoWidth > 0) {
+
+            if (
+                canvas.width !== camera.videoWidth ||
+                canvas.height !== camera.videoHeight
+            ) {
+                canvas.width = camera.videoWidth;
+                canvas.height = camera.videoHeight;
+            }
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const predictions = await model.detect(camera);
+
+            // 這次 await 期間使用者可能已按停止
+            if (!running) return;
+
+            const lights = predictions.filter(
+                item =>
+                    item.class === "traffic light" &&
+                    item.score >= MIN_SCORE
+            );
+
+            lastLights = lights;
+
+            // 先把所有偵測到的燈用白色細框畫出來，方便使用者點擊
+            lights.forEach(function (l, i) {
+                drawBox(l.bbox, "#ffffff", 2, "#" + (i + 1));
+            });
+
+            if (target) {
+
+                // ===== 已鎖定：只分析使用者選的那盞燈 =====
+                const match = matchTarget(lights);
+
+                if (match) {
+
+                    const b = match.bbox;
+                    target = { x: b[0], y: b[1], w: b[2], h: b[3], manual: target.manual };
+                    lostFrames = 0;
+
+                } else {
+
+                    lostFrames++;
+
+                    if (!target.manual && lostFrames > MAX_LOST_FRAMES) {
+
+                        target = null;
+                        lostFrames = 0;
+                        document.getElementById("clearBtn").disabled = true;
+                        tapHint.textContent = "鎖定的燈已經離開畫面，請重新點擊";
+                        resetState();
+                    }
+                }
+
+                if (target) {
+
+                    const box = [target.x, target.y, target.w, target.h];
+
+                    drawBox(box, "#00e5ff", 5, "已鎖定");
+
+                    const color = analyzeColor(camera, box);
+
+                    updateState(color);
+
+                    details.textContent =
+                        "已鎖定目標 | 畫面中共 " + lights.length +
+                        " 個紅綠燈 | 色彩分析：" + color +
+                        (match ? "" : "（暫時追蹤不到，沿用上次位置）");
+                }
+
+            } else if (lights.length === 1) {
+
+                // ===== 沒鎖定、畫面只有一個燈：自動分析（和原版一樣）=====
+                const light = lights[0];
+
+                drawBox(light.bbox, "#00ff66", 4,
+                    "Traffic Light " + Math.round(light.score * 100) + "%");
+
+                const color = analyzeColor(camera, light.bbox);
+
+                updateState(color);
+
+                details.textContent =
+                    "找到交通號誌 | AI 信心度：" +
+                    Math.round(light.score * 100) +
+                    "% | 色彩分析：" + color;
+
+            } else if (lights.length > 1) {
+
+                // ===== 沒鎖定、畫面有多個燈：請使用者點擊 =====
+                resetState();
+
+                tapHint.textContent = "畫面有 " + lights.length + " 個紅綠燈，請點擊要追蹤的那一個";
+
+                details.textContent =
+                    "偵測到 " + lights.length + " 個紅綠燈（編號 #1 ~ #" + lights.length +
+                    "），等待你點擊選擇";
+
+            } else {
+
+                // ===== 什麼都沒找到 =====
+                resetState();
+
+                details.textContent =
+                    "尚未找到交通號誌。可直接點擊畫面中的燈，用手動框鎖定";
+            }
+        }
+
+    } catch (error) {
+
+        console.error(error);
+        details.textContent = "辨識錯誤：" + error.message;
+
+    }
+
+    if (running) {
+        setTimeout(detectTrafficLight, 250);
+    }
+}
+
+// 關閉攝影機
+function stopCamera() {
+
+    running = false;
+
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+    }
+
+    camera.srcObject = null;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    target = null;
+    lostFrames = 0;
+    lastLights = [];
+
+    resetState();
+
+    document.getElementById("startBtn").disabled = false;
+    document.getElementById("stopBtn").disabled = true;
+    document.getElementById("clearBtn").disabled = true;
+
+    tapHint.textContent = "開啟攝影機後，點擊畫面中要追蹤的紅綠燈";
+    details.textContent = "辨識已停止";
+}
+
+// 網頁開啟時載入 AI
+loadAI();
+
+</script>
+
+</body>
+</html>
