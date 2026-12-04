@@ -4,30 +4,40 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI 紅綠燈辨識系統</title>
+<title>AI 紅綠燈即時辨識系統</title>
 
 <style>
+    * {
+        box-sizing: border-box;
+    }
+
     body {
         font-family: Arial, sans-serif;
         text-align: center;
-        background: #f4f6f8;
+        background: #ffffff;
+        color: #222;
         padding: 15px;
+        margin: 0;
+        transition: background-color 0.3s ease;
     }
 
-    h1 { color: #263b55; }
+    h1 {
+        color: #263b55;
+    }
 
     .camera-box {
         position: relative;
         width: 100%;
         max-width: 700px;
         margin: auto;
+        background: #222;
+        border-radius: 12px;
+        overflow: hidden;
     }
 
     video {
         width: 100%;
         display: block;
-        border-radius: 12px;
-        background: #222;
     }
 
     canvas {
@@ -41,7 +51,7 @@
 
     button {
         padding: 13px 22px;
-        margin: 10px;
+        margin: 10px 5px;
         border: none;
         border-radius: 8px;
         background: #2563eb;
@@ -52,14 +62,16 @@
 
     button:disabled {
         background: #999;
+        cursor: not-allowed;
     }
 
     .panel {
         max-width: 700px;
         margin: 15px auto;
-        padding: 20px;
-        background: white;
+        padding: 18px;
+        background: rgba(255,255,255,0.94);
         border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.12);
     }
 
     #lightStatus {
@@ -68,12 +80,24 @@
         margin: 15px;
     }
 
-    .red { color: #dc2626; }
-    .green { color: #16a34a; }
-    .unknown { color: #777; }
+    .red {
+        color: #dc2626;
+    }
+
+    .green {
+        color: #16a34a;
+    }
+
+    .yellow {
+        color: #ca8a04;
+    }
+
+    .unknown {
+        color: #777;
+    }
 
     #event {
-        font-size: 20px;
+        font-size: 21px;
         font-weight: bold;
         color: #16a34a;
     }
@@ -82,26 +106,32 @@
         color: #555;
         line-height: 1.8;
     }
+
+    #history {
+        color: #555;
+    }
 </style>
 </head>
 
 <body>
 
 <h1>AI 紅綠燈辨識系統</h1>
-<p>自動尋找交通號誌，持續分析紅燈與綠燈</p>
+<p>即時辨識交通號誌及燈號變化</p>
 
 <div class="camera-box">
     <video id="camera" autoplay playsinline muted></video>
     <canvas id="canvas"></canvas>
 </div>
 
-<button id="startBtn" onclick="startCamera()">開啟攝影機</button>
-<button id="stopBtn" onclick="stopCamera()" disabled>停止辨識</button>
+<div>
+    <button id="startBtn" onclick="startCamera()">開啟攝影機</button>
+    <button id="stopBtn" onclick="stopCamera()" disabled>停止辨識</button>
+</div>
 
 <div class="panel">
     <h2>目前燈號</h2>
     <div id="lightStatus" class="unknown">等待辨識</div>
-    <div id="details">等待 AI 模型載入...</div>
+    <div id="details">正在準備 AI 模型...</div>
 </div>
 
 <div class="panel">
@@ -130,10 +160,10 @@ let stableState = "UNKNOWN";
 let candidateState = "UNKNOWN";
 let candidateCount = 0;
 
-let previousState = "UNKNOWN";
-let lastEventTime = null;
+// 連續三次辨識確認
+const REQUIRED_COUNT = 3;
 
-// 用來分析交通號誌顏色
+// 顏色分析畫布
 const sampleCanvas = document.createElement("canvas");
 sampleCanvas.width = 64;
 sampleCanvas.height = 64;
@@ -145,14 +175,15 @@ const sampleCtx = sampleCanvas.getContext("2d", {
 // 載入 AI 模型
 async function loadAI() {
     try {
-        details.textContent = "正在載入 AI 模型...";
+        details.textContent = "正在下載 AI 模型...";
 
         model = await cocoSsd.load();
 
         details.textContent = "AI 模型載入完成，可以開啟攝影機";
 
     } catch (error) {
-        details.textContent = "模型載入失敗：" + error.message;
+        details.textContent = "AI 模型載入失敗：" + error.message;
+        console.error(error);
     }
 }
 
@@ -181,28 +212,25 @@ function rgbToHsv(r, g, b) {
 
     if (h < 0) h += 360;
 
-    const s = max === 0 ? 0 : delta / max;
-
     return {
         h: h,
-        s: s,
+        s: max === 0 ? 0 : delta / max,
         v: max
     };
 }
 
-// 分析紅綠燈顏色
+// 分析交通號誌顏色
 function analyzeColor(video, box) {
 
     const [x, y, width, height] = box;
 
     const sx = Math.max(0, x);
     const sy = Math.max(0, y);
+
     const sw = Math.min(width, video.videoWidth - sx);
     const sh = Math.min(height, video.videoHeight - sy);
 
-    if (sw <= 0 || sh <= 0) {
-        return "UNKNOWN";
-    }
+    if (sw <= 0 || sh <= 0) return "UNKNOWN";
 
     sampleCtx.drawImage(
         video,
@@ -210,9 +238,12 @@ function analyzeColor(video, box) {
         0, 0, 64, 64
     );
 
-    const pixels = sampleCtx.getImageData(0, 0, 64, 64).data;
+    const pixels = sampleCtx.getImageData(
+        0, 0, 64, 64
+    ).data;
 
     let redCount = 0;
+    let yellowCount = 0;
     let greenCount = 0;
 
     for (let i = 0; i < pixels.length; i += 4) {
@@ -223,39 +254,114 @@ function analyzeColor(video, box) {
 
         const hsv = rgbToHsv(r, g, b);
 
-        // 忽略太暗或顏色不明顯的像素
         if (hsv.s < 0.45 || hsv.v < 0.35) {
             continue;
         }
 
-        // 紅色範圍
+        // 紅色
         if (hsv.h <= 18 || hsv.h >= 345) {
             redCount++;
         }
 
-        // 綠色範圍
+        // 黃色
+        if (hsv.h >= 35 && hsv.h <= 65) {
+            yellowCount++;
+        }
+
+        // 綠色
         if (hsv.h >= 70 && hsv.h <= 165) {
             greenCount++;
         }
     }
 
-    const total = redCount + greenCount;
+    const total = redCount + yellowCount + greenCount;
 
-    // 太少有效顏色，不進行判斷
     if (total < 8) return "UNKNOWN";
 
-    if (redCount > greenCount * 1.4) {
+    // 判斷哪種顏色占優勢
+    if (
+        redCount > greenCount * 1.4 &&
+        redCount > yellowCount * 1.4
+    ) {
         return "RED";
     }
 
-    if (greenCount > redCount * 1.4) {
+    if (
+        yellowCount > redCount * 1.4 &&
+        yellowCount > greenCount * 1.4
+    ) {
+        return "YELLOW";
+    }
+
+    if (
+        greenCount > redCount * 1.4 &&
+        greenCount > yellowCount * 1.4
+    ) {
         return "GREEN";
     }
 
     return "UNKNOWN";
 }
 
-// 更新穩定燈號，避免單幀誤判
+// 更新背景顏色
+function updateBackground(state) {
+
+    if (state === "RED") {
+        document.body.style.backgroundColor = "#DC2626";
+
+    } else if (state === "GREEN") {
+        document.body.style.backgroundColor = "#16A34A";
+
+    } else if (state === "YELLOW") {
+        document.body.style.backgroundColor = "#FACC15";
+
+    } else {
+        document.body.style.backgroundColor = "#FFFFFF";
+    }
+}
+
+// 顯示燈號
+function showStatus() {
+
+    updateBackground(stableState);
+
+    if (stableState === "RED") {
+
+        statusBox.textContent = "🔴 紅燈 RED";
+        statusBox.className = "red";
+
+    } else if (stableState === "GREEN") {
+
+        statusBox.textContent = "🟢 綠燈 GREEN";
+        statusBox.className = "green";
+
+    } else if (stableState === "YELLOW") {
+
+        statusBox.textContent = "🟡 黃燈 YELLOW";
+        statusBox.className = "yellow";
+
+    } else {
+
+        statusBox.textContent = "⚪ 未偵測到燈號";
+        statusBox.className = "unknown";
+    }
+}
+
+// 紅燈轉綠燈事件
+function onRedToGreen() {
+
+    const time = new Date().toLocaleTimeString("zh-TW");
+
+    document.getElementById("event").textContent =
+        "🚦 偵測到紅燈轉綠燈！";
+
+    document.getElementById("history").textContent =
+        "發生時間：" + time;
+
+    console.log("Red to Green detected!");
+}
+
+// 更新穩定狀態
 function updateState(newState) {
 
     if (newState === "UNKNOWN") {
@@ -271,8 +377,7 @@ function updateState(newState) {
         candidateCount = 1;
     }
 
-    // 至少連續三次辨識相同才確認
-    if (candidateCount < 3) return;
+    if (candidateCount < REQUIRED_COUNT) return;
 
     if (stableState !== candidateState) {
 
@@ -285,42 +390,6 @@ function updateState(newState) {
         }
 
         showStatus();
-    }
-}
-
-// 紅燈轉綠燈事件
-function onRedToGreen() {
-
-    const now = new Date();
-
-    const time = now.toLocaleTimeString("zh-TW");
-
-    document.getElementById("event").textContent =
-        "🚦 偵測到紅燈轉綠燈！";
-
-    document.getElementById("history").textContent =
-        "發生時間：" + time;
-
-    lastEventTime = now;
-
-    // 瀏覽器通知音效
-    console.log("Red to Green detected!");
-}
-
-// 顯示目前燈號
-function showStatus() {
-
-    if (stableState === "RED") {
-        statusBox.textContent = "🔴 紅燈 RED";
-        statusBox.className = "red";
-
-    } else if (stableState === "GREEN") {
-        statusBox.textContent = "🟢 綠燈 GREEN";
-        statusBox.className = "green";
-
-    } else {
-        statusBox.textContent = "等待辨識";
-        statusBox.className = "unknown";
     }
 }
 
@@ -344,7 +413,6 @@ async function startCamera() {
         });
 
         camera.srcObject = stream;
-
         await camera.play();
 
         running = true;
@@ -353,7 +421,7 @@ async function startCamera() {
         candidateState = "UNKNOWN";
         candidateCount = 0;
 
-        previousState = "UNKNOWN";
+        showStatus();
 
         document.getElementById("startBtn").disabled = true;
         document.getElementById("stopBtn").disabled = false;
@@ -368,11 +436,12 @@ async function startCamera() {
     } catch (error) {
 
         details.textContent = "攝影機開啟失敗：" + error.message;
+        console.error(error);
 
     }
 }
 
-// 持續辨識
+// 持續辨識交通號誌
 async function detectTrafficLight() {
 
     if (!running) return;
@@ -381,16 +450,22 @@ async function detectTrafficLight() {
 
         if (camera.readyState >= 2 && camera.videoWidth > 0) {
 
-            canvas.width = camera.videoWidth;
-            canvas.height = camera.videoHeight;
+            if (
+                canvas.width !== camera.videoWidth ||
+                canvas.height !== camera.videoHeight
+            ) {
+                canvas.width = camera.videoWidth;
+                canvas.height = camera.videoHeight;
+            }
 
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
             const predictions = await model.detect(camera);
 
-            // 只找交通號誌
             const lights = predictions.filter(
-                item => item.class === "traffic light" && item.score >= 0.35
+                item =>
+                    item.class === "traffic light" &&
+                    item.score >= 0.35
             );
 
             if (lights.length > 0) {
@@ -408,6 +483,7 @@ async function detectTrafficLight() {
 
                 ctx.fillStyle = "#00aa55";
                 ctx.font = "bold 18px Arial";
+
                 ctx.fillText(
                     "Traffic Light " +
                     Math.round(light.score * 100) + "%",
@@ -415,7 +491,7 @@ async function detectTrafficLight() {
                     Math.max(20, y - 8)
                 );
 
-                // 分析紅綠燈顏色
+                // 分析燈號顏色
                 const color = analyzeColor(camera, light.bbox);
 
                 updateState(color);
@@ -427,8 +503,15 @@ async function detectTrafficLight() {
 
             } else {
 
-                details.textContent = "尚未找到交通號誌，請調整攝影機角度";
+                // 沒有找到交通號誌，背景恢復白色
+                stableState = "UNKNOWN";
+                candidateState = "UNKNOWN";
+                candidateCount = 0;
 
+                showStatus();
+
+                details.textContent =
+                    "尚未找到交通號誌，請調整攝影機角度";
             }
         }
 
@@ -439,7 +522,6 @@ async function detectTrafficLight() {
 
     }
 
-    // 每次辨識完成後，等待約 250ms 再進行下一次
     if (running) {
         setTimeout(detectTrafficLight, 250);
     }
@@ -459,16 +541,19 @@ function stopCamera() {
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+    stableState = "UNKNOWN";
+    candidateState = "UNKNOWN";
+    candidateCount = 0;
+
+    showStatus();
+
     document.getElementById("startBtn").disabled = false;
     document.getElementById("stopBtn").disabled = true;
 
     details.textContent = "辨識已停止";
-
-    statusBox.textContent = "等待辨識";
-    statusBox.className = "unknown";
 }
 
-// 網頁載入時準備 AI
+// 網頁開啟時載入 AI
 loadAI();
 
 </script>
