@@ -1,0 +1,270 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 即時物品辨識</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        background: #f4f6f8;
+        padding: 15px;
+    }
+
+    h1 {
+        color: #263b55;
+    }
+
+    .camera-box {
+        position: relative;
+        width: 100%;
+        max-width: 600px;
+        margin: auto;
+    }
+
+    video {
+        width: 100%;
+        display: block;
+        border-radius: 12px;
+        background: #222;
+    }
+
+    canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+    }
+
+    button {
+        padding: 14px 25px;
+        margin: 12px 5px;
+        border: none;
+        border-radius: 8px;
+        background: #2563eb;
+        color: white;
+        font-size: 16px;
+    }
+
+    #status {
+        color: #555;
+        margin: 15px;
+    }
+
+    #results {
+        max-width: 600px;
+        margin: auto;
+        text-align: left;
+        background: white;
+        padding: 15px;
+        border-radius: 10px;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>AI 即時物品辨識</h1>
+<p>開啟攝影機，AI 將持續辨識畫面中的物品</p>
+
+<div class="camera-box">
+    <video id="camera" autoplay playsinline muted></video>
+    <canvas id="canvas"></canvas>
+</div>
+
+<button id="startBtn" onclick="startCamera()">
+    開啟攝影機
+</button>
+
+<button id="stopBtn" onclick="stopCamera()" disabled>
+    關閉攝影機
+</button>
+
+<p id="status">正在準備 AI 模型...</p>
+
+<div id="results">
+    <h3>辨識結果</h3>
+    <div id="objectList">等待辨識...</div>
+</div>
+
+<!-- 載入 AI 引擎 -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+
+<script>
+
+const camera = document.getElementById("camera");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const statusText = document.getElementById("status");
+const objectList = document.getElementById("objectList");
+
+let model = null;
+let stream = null;
+let running = false;
+
+// 載入 AI 模型
+async function loadAI() {
+    try {
+        statusText.textContent = "正在下載 AI 模型...";
+
+        model = await cocoSsd.load();
+
+        statusText.textContent = "AI 模型已準備完成，可以開啟攝影機";
+
+    } catch (error) {
+        statusText.textContent = "AI 模型載入失敗：" + error.message;
+        console.error(error);
+    }
+}
+
+// 開啟攝影機
+async function startCamera() {
+
+    if (!model) {
+        statusText.textContent = "AI 模型尚未載入完成";
+        return;
+    }
+
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+                facingMode: { ideal: "environment" },
+                width: { ideal: 640 },
+                height: { ideal: 480 }
+            }
+        });
+
+        camera.srcObject = stream;
+        await camera.play();
+
+        running = true;
+
+        document.getElementById("startBtn").disabled = true;
+        document.getElementById("stopBtn").disabled = false;
+
+        statusText.textContent = "AI 正在即時辨識...";
+
+        detectObjects();
+
+    } catch (error) {
+        statusText.textContent = "攝影機開啟失敗：" + error.message;
+    }
+}
+
+// 持續辨識物品
+async function detectObjects() {
+
+    if (!running) return;
+
+    if (camera.readyState >= 2 && camera.videoWidth > 0) {
+
+        // 設定辨識畫布大小
+        if (canvas.width !== camera.videoWidth ||
+            canvas.height !== camera.videoHeight) {
+
+            canvas.width = camera.videoWidth;
+            canvas.height = camera.videoHeight;
+        }
+
+        try {
+            // AI 分析目前攝影機畫面
+            const predictions = await model.detect(camera);
+
+            // 清除上一張辨識結果
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 顯示辨識框
+            predictions.forEach(item => {
+
+                if (item.score < 0.55) return;
+
+                const [x, y, width, height] = item.bbox;
+
+                ctx.strokeStyle = "#00ff66";
+                ctx.lineWidth = 4;
+                ctx.strokeRect(x, y, width, height);
+
+                // 顯示物品名稱
+                const label = item.class + " " +
+                    Math.round(item.score * 100) + "%";
+
+                ctx.font = "bold 18px Arial";
+
+                const textWidth = ctx.measureText(label).width;
+
+                ctx.fillStyle = "#00aa55";
+                ctx.fillRect(x, Math.max(0, y - 28),
+                    textWidth + 12, 28);
+
+                ctx.fillStyle = "#ffffff";
+                ctx.fillText(label, x + 6, Math.max(19, y - 8));
+            });
+
+            // 更新辨識清單
+            const validItems = predictions.filter(
+                item => item.score >= 0.55
+            );
+
+            if (validItems.length > 0) {
+
+                objectList.innerHTML = validItems.map(item =>
+                    `<p>${item.class}：
+                    ${Math.round(item.score * 100)}%</p>`
+                ).join("");
+
+            } else {
+                objectList.textContent = "目前沒有辨識到物品";
+            }
+
+            statusText.textContent =
+                "辨識中，目前找到 " + validItems.length + " 個物品";
+
+        } catch (error) {
+            console.error(error);
+            statusText.textContent = "影像辨識發生錯誤";
+        }
+    }
+
+    // 持續執行下一次辨識
+    if (running) {
+        requestAnimationFrame(detectObjects);
+    }
+}
+
+// 關閉攝影機
+function stopCamera() {
+
+    running = false;
+
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+    }
+
+    camera.srcObject = null;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    objectList.textContent = "攝影機已關閉";
+
+    statusText.textContent = "辨識已停止";
+
+    document.getElementById("startBtn").disabled = false;
+    document.getElementById("stopBtn").disabled = true;
+}
+
+// 網頁開啟時載入 AI
+loadAI();
+
+</script>
+
+</body>
+</html>
